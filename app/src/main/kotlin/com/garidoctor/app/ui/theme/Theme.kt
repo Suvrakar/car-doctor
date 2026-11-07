@@ -138,7 +138,7 @@ data class NeuColors(val base: Color, val highlight: Color, val shadow: Color, v
 private val NeuLight = NeuColors(base = Color(0xFFE6ECE9), highlight = Color(0xFFFFFFFF), shadow = Color(0xFFA9B8B1), well = Color(0xFFDCE3DF))
 private val NeuDark = NeuColors(base = Color(0xFF1F2522), highlight = Color(0xFF2B332F), shadow = Color(0xFF0D100F), well = Color(0xFF191E1C))
 
-val LocalUiStyle = staticCompositionLocalOf { UiStyle.SOFT }
+val LocalUiStyle = staticCompositionLocalOf { UiStyle.MATERIAL }
 val LocalNeu = staticCompositionLocalOf { NeuLight }
 
 private fun ColorScheme.soft(n: NeuColors): ColorScheme = copy(
@@ -150,7 +150,7 @@ private fun ColorScheme.soft(n: NeuColors): ColorScheme = copy(
 @Composable
 fun GariTheme(
     dark: Boolean = isSystemInDarkTheme(),
-    style: UiStyle = UiStyle.SOFT,
+    style: UiStyle = UiStyle.MATERIAL,
     accent: Accent = Accent.TEAL,
     content: @Composable () -> Unit,
 ) {

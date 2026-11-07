@@ -152,12 +152,12 @@ private fun AppearanceSection(vm: MainViewModel) {
     SectionCard(t("Appearance", "চেহারা")) {
         Text(t("Style", "স্টাইল"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            val opts = listOf("SOFT" to t("Soft", "সফট"), "MATERIAL" to t("Material", "ম্যাটেরিয়াল"))
+            val opts = listOf("MATERIAL" to t("Material", "ম্যাটেরিয়াল"), "SOFT" to t("Soft", "সফট"))
             opts.forEachIndexed { i, (key, label) ->
                 SegmentedButton(selected = style == key, onClick = { vm.prefs.setUiStyle(key) }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
             }
         }
-        Text(t("Soft gives raised, tactile surfaces. Material uses flat cards.", "সফট দেয় উঁচু, স্পর্শযোগ্য সারফেস। ম্যাটেরিয়াল সমতল কার্ড ব্যবহার করে।"),
+        Text(t("Material uses clean, flat cards. Soft gives raised, tactile surfaces.", "ম্যাটেরিয়াল পরিষ্কার, সমতল কার্ড ব্যবহার করে। সফট দেয় উঁচু, স্পর্শযোগ্য সারফেস।"),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Gap(4.dp)
         Text(t("Theme", "থিম"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

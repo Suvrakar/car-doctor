@@ -156,7 +156,7 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
                     } }
                 }
             }
-            if (!pro) item { Box(Modifier.padding(top = Spacing.s)) { com.garidoctor.app.ads.BannerAd() } }
+            if (!pro) item { Box(Modifier.fillMaxWidth().padding(top = Spacing.s), contentAlignment = Alignment.Center) { com.garidoctor.app.ads.BannerAd() } }
         }
     }
     if (showPro) ProDialog(vm, t("The free version supports one vehicle. Unlock Pro for multiple vehicles, PDF passport, live OBD graphs and fleet mode.",

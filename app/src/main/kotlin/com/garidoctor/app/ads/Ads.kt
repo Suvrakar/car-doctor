@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import com.garidoctor.app.BuildConfig
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -51,9 +53,11 @@ object Ads {
 
 @Composable
 fun BannerAd(modifier: Modifier = Modifier.fillMaxWidth()) {
-    AndroidView(modifier = modifier, factory = { ctx ->
+    // Adaptive anchored banner: fills the available width instead of a fixed 320dp strip.
+    val widthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 32
+    AndroidView(modifier = modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)), factory = { ctx ->
         AdView(ctx).apply {
-            setAdSize(AdSize.BANNER)
+            setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(ctx, widthDp))
             adUnitId = BuildConfig.ADMOB_BANNER
             loadAd(AdRequest.Builder().build())
         }

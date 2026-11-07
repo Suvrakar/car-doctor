@@ -4,9 +4,11 @@ package com.garidoctor.app.ui.screens
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -26,7 +28,6 @@ import com.garidoctor.app.passport.PassportPdf
 import com.garidoctor.app.ui.*
 import com.garidoctor.app.ui.theme.AppSurface
 import com.garidoctor.app.ui.theme.Spacing
-import com.garidoctor.app.ui.theme.isSoft
 import com.garidoctor.app.ui.theme.Tone
 import com.garidoctor.app.ui.theme.tone
 import com.garidoctor.app.data.today
@@ -120,9 +121,20 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
             }
             // ── Quick actions ──
             item {
-                // Vertical padding leaves room for the soft shadows, which a LazyRow would otherwise clip.
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.m), contentPadding = PaddingValues(vertical = Spacing.l, horizontal = 2.dp)) {
-                    items(actions, key = { it.label }) { a -> ActionTile(a) }
+                // A 4-column grid (nothing clipped off-screen): the most-used actions first, the rest behind "More".
+                var expanded by rememberSaveable { mutableStateOf(false) }
+                val shown = when {
+                    actions.size <= 8 -> actions
+                    expanded -> actions + QuickAction(Icons.Default.ExpandLess, t("Less", "কম")) { expanded = false }
+                    else -> actions.take(7) + QuickAction(Icons.Default.Apps, t("More", "আরও")) { expanded = true }
+                }
+                Column(Modifier.fillMaxWidth().animateContentSize().padding(vertical = Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    shown.chunked(4).forEach { row ->
+                        Row(Modifier.fillMaxWidth()) {
+                            row.forEach { a -> ActionTile(a, Modifier.weight(1f)) }
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
             }
             // ── Why this score ──
@@ -198,14 +210,16 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
 }
 
 @Composable
-private fun ActionTile(a: QuickAction) {
-    AppSurface(Modifier.width(84.dp).height(84.dp), radius = 22.dp, elevation = 5.dp, onClick = a.onClick, contentDescription = a.label,
-        tint = if (isSoft) null else MaterialTheme.colorScheme.secondaryContainer) {
-        Column(Modifier.fillMaxSize().padding(Spacing.s), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Icon(a.icon, contentDescription = null, tint = if (isSoft) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer)
-            Gap(6.dp)
-            Text(a.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-        }
+private fun ActionTile(a: QuickAction, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(MaterialTheme.shapes.medium).clickable(onClickLabel = a.label, onClick = a.onClick)
+            .padding(vertical = Spacing.s, horizontal = Spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconBadge(a.icon, Tone.NEUTRAL, 52.dp)
+        Gap(6.dp)
+        Text(a.label, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

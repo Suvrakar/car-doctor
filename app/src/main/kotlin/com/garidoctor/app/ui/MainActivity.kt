@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity() {
             val perf = remember(perfMode, resumes) { DevicePerf.policy(ctx, perfMode) }
             CompositionLocalProvider(LocalLang provides lang, LocalPerf provides perf) {
                 // Light/dark comes from AppCompat's night mode (set from Settings), so isSystemInDarkTheme() is right.
-                GariTheme(style = if (style == "MATERIAL") UiStyle.MATERIAL else UiStyle.SOFT, accent = Accent.of(accent)) {
+                GariTheme(style = if (style == "SOFT") UiStyle.SOFT else UiStyle.MATERIAL, accent = Accent.of(accent)) {
                     val chosen by vm.prefs.langChosen.collectAsStateWithLifecycle()
                     if (!chosen) LanguageOnboarding(vm) else { NotificationPermission(vm); AppNav(vm, startVehicle, shortcut) }
                 }

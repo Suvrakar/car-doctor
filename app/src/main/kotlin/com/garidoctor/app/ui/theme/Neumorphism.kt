@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -116,9 +115,11 @@ fun AppSurface(
 ) {
     val style = LocalUiStyle.current
     if (style == UiStyle.MATERIAL) {
-        val shape = RoundedCornerShape(radius)
-        val colors = CardDefaults.cardColors(containerColor = tint ?: MaterialTheme.colorScheme.surfaceContainerLow)
-        if (onClick != null) ElevatedCard(onClick = onClick, shape = shape, modifier = modifier, colors = CardDefaults.elevatedCardColors(containerColor = tint ?: MaterialTheme.colorScheme.surfaceContainerLow)) { Box(content = content) }
+        // Flat, filled tonal cards (Google Files / Settings style): no shadows, one consistent corner
+        // radius, and a container tone that separates cleanly from the page background.
+        val shape = RoundedCornerShape(radius.coerceAtMost(24.dp))
+        val colors = CardDefaults.cardColors(containerColor = tint ?: MaterialTheme.colorScheme.surfaceContainer)
+        if (onClick != null) Card(onClick = onClick, shape = shape, modifier = modifier, colors = colors) { Box(content = content) }
         else Card(shape = shape, modifier = modifier, colors = colors) { Box(content = content) }
         return
     }

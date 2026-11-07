@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,7 +23,6 @@ import com.garidoctor.core.docs.DocumentExpiry
 import com.garidoctor.core.docs.ExpiryState
 import com.garidoctor.core.fleet.Fleet
 import com.garidoctor.core.fleet.FleetVehicleRow
-import com.garidoctor.core.pro.ProFeature
 import com.garidoctor.core.schedule.DueState
 
 /** One screen for CNG owners, easy-bike garages and delivery fleets. */
@@ -29,7 +30,7 @@ import com.garidoctor.core.schedule.DueState
 fun FleetScreen(vm: MainViewModel, onBack: (() -> Unit)?, onOpen: (Long) -> Unit, bottomBar: @Composable () -> Unit = {}) {
     val st by vm.state.collectAsStateWithLifecycle()
     val pro by vm.pro.collectAsStateWithLifecycle()
-    var showPro by remember { mutableStateOf(!vm.allowed(ProFeature.FLEET_MODE)) }
+    var showPro by remember { mutableStateOf(false) }
     val rows = st.snapshot.vehicles.mapNotNull { v ->
         val c = st.checkups[v.id] ?: return@mapNotNull null
         val rec = st.snapshot.records[v.id] ?: return@mapNotNull null
@@ -40,10 +41,17 @@ fun FleetScreen(vm: MainViewModel, onBack: (() -> Unit)?, onOpen: (Long) -> Unit
 
     Screen(t("Fleet", "ফ্লিট"), onBack, large = true, bottomBar = bottomBar) { pad ->
         if (!pro) {
-            Column(Modifier.padding(pad).padding(16.dp)) {
-                Text(t("Fleet mode is for owners with many vehicles (CNG, easy-bike, delivery, transport). It's part of Pro / Fleet subscription.",
-                    "ফ্লিট মোড অনেক গাড়ির মালিকদের জন্য (সিএনজি, ইজি বাইক, ডেলিভারি, পরিবহন)। এটি প্রো / ফ্লিট সাবস্ক্রিপশনের অংশ।"))
-                Gap(); Button(onClick = { showPro = true }) { Text(t("Unlock", "আনলক")) }
+            Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    androidx.compose.material.icons.Icons.Default.Dashboard,
+                    t("Every vehicle on one screen", "সব গাড়ি এক স্ক্রিনে"),
+                    t("Fleet mode is for owners with many vehicles — CNG, easy-bike, delivery and transport. See health, overdue service and expiring papers at a glance. Part of Pro.",
+                        "ফ্লিট মোড অনেক গাড়ির মালিকদের জন্য — সিএনজি, ইজি বাইক, ডেলিভারি ও পরিবহন। হেলথ, বাকি সার্ভিস ও মেয়াদোত্তীর্ণ কাগজ এক নজরে। প্রো-এর অংশ।"),
+                ) {
+                    Button(onClick = { showPro = true }, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.LockOpen, null); Spacer(Modifier.width(8.dp)); Text(t("Unlock Fleet mode", "ফ্লিট মোড আনলক"))
+                    }
+                }
             }
         } else LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {

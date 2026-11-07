@@ -31,10 +31,12 @@ class Prefs(context: Context) {
     }
 
     // ---- Appearance ----
-    private val _style = MutableStateFlow(sp.getString("ui_style", "SOFT")!!)
-    /** "SOFT" (neumorphic) or "MATERIAL". */
+    // Key bumped to v2 when flat Material became the default, so existing installs get the new look;
+    // anyone who prefers the neumorphic style can still pick Soft in Settings.
+    private val _style = MutableStateFlow(sp.getString("ui_style_v2", "MATERIAL")!!)
+    /** "MATERIAL" (flat, default) or "SOFT" (neumorphic). */
     val uiStyle: StateFlow<String> = _style
-    fun setUiStyle(v: String) { sp.edit().putString("ui_style", v).apply(); _style.value = v }
+    fun setUiStyle(v: String) { sp.edit().putString("ui_style_v2", v).apply(); _style.value = v }
 
     private val _themeMode = MutableStateFlow(sp.getString("theme_mode", "SYSTEM")!!)
     /** "SYSTEM", "LIGHT" or "DARK". */
