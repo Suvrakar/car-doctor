@@ -156,10 +156,13 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: (@Compos
 
 /** Grouped surface for related rows, Google-settings style. */
 @Composable
-fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(title: String? = null, modifier: Modifier = Modifier, icon: ImageVector? = null, content: @Composable ColumnScope.() -> Unit) {
     AppSurface(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
+            if (title != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = if (icon != null) Spacing.xs else 0.dp)) {
+                if (icon != null) { IconBadge(icon, Tone.NEUTRAL, 36.dp); Spacer(Modifier.width(Spacing.m)) }
+                Text(title, style = MaterialTheme.typography.titleMedium)
+            }
             content()
         }
     }

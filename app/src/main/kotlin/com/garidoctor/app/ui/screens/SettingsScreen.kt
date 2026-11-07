@@ -12,6 +12,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Sos
+import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -48,7 +57,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AppearanceSection(vm)
             PerformanceSection(vm)
-            SectionCard(t("Language", "ভাষা")) {
+            SectionCard(t("Language", "ভাষা"), icon = androidx.compose.material.icons.Icons.Default.Translate) {
                 Row(Modifier.fillMaxWidth().clickableItem { showLang = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(lang.nativeName, style = MaterialTheme.typography.bodyLarge)
@@ -57,20 +66,20 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
                     TextButton(onClick = { showLang = true }) { Text(t("Change", "বদলান")) }
                 }
             }
-            SectionCard(t("Car Doctor AI Pro", "কার ডক্টর AI প্রো")) {
+            SectionCard(t("Car Doctor AI Pro", "কার ডক্টর AI প্রো"), icon = androidx.compose.material.icons.Icons.Default.WorkspacePremium) {
                 Text(if (pro) t("Pro is active ✓", "প্রো চালু আছে ✓") else t("Multiple vehicles, PDF passport, live OBD graphs, fleet mode, no ads.", "একাধিক গাড়ি, পিডিএফ পাসপোর্ট, লাইভ OBD গ্রাফ, ফ্লিট মোড, বিজ্ঞাপন নেই।"))
                 if (!pro) Button(onClick = { showPro = true }) { Text(t("Unlock / redeem code", "আনলক / কোড রিডিম")) }
             }
             AiSection(vm)
             NotificationsSection(vm)
             BackupSection(vm)
-            SectionCard(t("SOS contacts", "SOS কন্টাক্ট")) {
+            SectionCard(t("SOS contacts", "SOS কন্টাক্ট"), icon = androidx.compose.material.icons.Icons.Default.Sos) {
                 if (contacts.isEmpty()) Text(t("Add contacts from the SOS screen.", "SOS স্ক্রিন থেকে কন্টাক্ট যোগ করুন।"), style = MaterialTheme.typography.bodySmall)
                 contacts.forEach { c ->
                     Row { Text("${c.name} · ${c.phone}", Modifier.weight(1f).padding(top = 12.dp)); TextButton(onClick = { vm.setSos(contacts - c) }) { Text(t("Remove", "সরান")) } }
                 }
             }
-            SectionCard(t("Privacy", "গোপনীয়তা")) {
+            SectionCard(t("Privacy", "গোপনীয়তা"), icon = androidx.compose.material.icons.Icons.Default.PrivacyTip) {
                 Text(t("Your logs and photos stay on this phone. Nothing is uploaded unless you turn on backup.", "আপনার লগ ও ছবি এই ফোনেই থাকে। ব্যাকআপ চালু না করলে কিছুই আপলোড হয় না।"), style = MaterialTheme.typography.bodySmall)
                 Text(t("Diagnoses are possible causes only. Always confirm with a mechanic.", "রোগনির্ণয় শুধু সম্ভাব্য কারণ। সবসময় মেকানিক দিয়ে নিশ্চিত হোন।"), style = MaterialTheme.typography.bodySmall)
             }
@@ -109,7 +118,7 @@ private fun BackupSection(vm: MainViewModel) {
             }
         }
     }
-    SectionCard(t("Backup", "ব্যাকআপ")) {
+    SectionCard(t("Backup", "ব্যাকআপ"), icon = androidx.compose.material.icons.Icons.Default.Backup) {
         Text(t("Logs, papers and settings as a small text file. Photos stay on this phone.", "লগ, কাগজ ও সেটিংস একটি ছোট টেক্সট ফাইলে। ছবি এই ফোনেই থাকে।"), style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(enabled = !busy, onClick = { exportLauncher.launch("garidoctor-backup-${com.garidoctor.app.data.today()}.json") }) { Icon(androidx.compose.material.icons.Icons.Default.FileUpload, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Export file", "ফাইলে সেভ")) }
@@ -156,7 +165,7 @@ private fun AppearanceSection(vm: MainViewModel) {
     val style by vm.prefs.uiStyle.collectAsStateWithLifecycle()
     val mode by vm.prefs.themeMode.collectAsStateWithLifecycle()
     val accent by vm.prefs.accent.collectAsStateWithLifecycle()
-    SectionCard(t("Appearance", "চেহারা")) {
+    SectionCard(t("Appearance", "চেহারা"), icon = androidx.compose.material.icons.Icons.Default.Palette) {
         Text(t("Style", "স্টাইল"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             val opts = listOf("MATERIAL" to t("Material", "ম্যাটেরিয়াল"), "SOFT" to t("Soft", "সফট"))
@@ -208,7 +217,7 @@ private fun AiSection(vm: MainViewModel) {
     val quota by vm.ai.quota.collectAsStateWithLifecycle()
     val pro by vm.pro.collectAsStateWithLifecycle()
     LaunchedEffect(consent) { if (consent) vm.ai.refreshQuota() }
-    SectionCard(t("AI reading", "AI দিয়ে পড়া")) {
+    SectionCard(t("AI reading", "AI দিয়ে পড়া"), icon = androidx.compose.material.icons.Icons.Default.AutoAwesome) {
         Text(t("Papers, bills and voice are read on your phone first, for free and offline. Cloud AI (Google Gemini) is used only when you tap “Read with AI”.",
             "কাগজ, বিল ও কথা প্রথমে আপনার ফোনেই পড়া হয়, ফ্রি ও অফলাইনে। শুধু “AI দিয়ে পড়ুন” চাপলে ক্লাউড AI (গুগল Gemini) ব্যবহার হয়।"),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -234,7 +243,7 @@ private fun PerformanceSection(vm: MainViewModel) {
     val mode by vm.prefs.perfMode.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val lowEnd = remember { com.garidoctor.app.ui.theme.DevicePerf.isLowEnd(ctx) }
-    SectionCard(t("Performance", "পারফরম্যান্স")) {
+    SectionCard(t("Performance", "পারফরম্যান্স"), icon = androidx.compose.material.icons.Icons.Default.Speed) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             val opts = listOf("AUTO" to t("Auto", "অটো"), "FULL" to t("Full effects", "পূর্ণ ইফেক্ট"), "LITE" to t("Lite", "লাইট"))
             opts.forEachIndexed { i, (key, label) ->
@@ -258,7 +267,7 @@ private fun PerformanceSection(vm: MainViewModel) {
 private fun NotificationsSection(vm: MainViewModel) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val on by vm.prefs.pushEnabled.collectAsStateWithLifecycle()
-    SectionCard(t("Notifications", "নোটিফিকেশন")) {
+    SectionCard(t("Notifications", "নোটিফিকেশন"), icon = androidx.compose.material.icons.Icons.Default.Notifications) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(t("News & tips", "খবর ও টিপস"), style = MaterialTheme.typography.bodyLarge)
