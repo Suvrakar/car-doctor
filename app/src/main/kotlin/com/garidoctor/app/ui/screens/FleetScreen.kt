@@ -65,7 +65,8 @@ fun FleetScreen(vm: MainViewModel, onBack: (() -> Unit)?, onOpen: (Long) -> Unit
                             Text(r.vehicle.nickname + (r.vehicle.registrationNo?.let { " · $it" } ?: ""), fontWeight = FontWeight.SemiBold)
                             r.driverName?.let { Text(t("Driver: $it", "চালক: $it"), style = MaterialTheme.typography.bodySmall) }
                             val od = r.overdue.count { it.state == DueState.OVERDUE }
-                            if (od > 0) Text(r.overdue.filter { it.state == DueState.OVERDUE }.take(2).joinToString { it.part.name.tr() }, color = Bad, style = MaterialTheme.typography.labelMedium)
+                            val uiLang = LocalLang.current
+                            if (od > 0) Text(r.overdue.filter { it.state == DueState.OVERDUE }.take(2).joinToString { it.part.name.get(uiLang) }, color = Bad, style = MaterialTheme.typography.labelMedium)
                             r.expiringDocs.firstOrNull()?.let { d ->
                                 Text("${d.doc.type.label.tr()}: " + if (d.daysLeft < 0) t("expired", "মেয়াদোত্তীর্ণ") else t("${d.daysLeft} days", "${n(d.daysLeft)} দিন"), color = if (d.daysLeft < 0) Bad else Warn, style = MaterialTheme.typography.labelMedium)
                             }

@@ -153,8 +153,9 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
             // ── Mileage anomaly ──
             FuelAnalyzer.alert(c.fuel.trend, electric)?.let { a ->
                 item {
+                    val uiLang = LocalLang.current
                     StatusBanner(Icons.Default.TrendingDown, Tone.WARN, a.title.tr(),
-                        t("Common causes: ", "সাধারণ কারণ: ") + a.causes.take(3).joinToString(" · ") { it.tr() }) { nav("fuel/$id") }
+                        t("Common causes: ", "সাধারণ কারণ: ") + a.causes.take(3).joinToString(" · ") { it.get(uiLang) }) { nav("fuel/$id") }
                 }
             }
             // ── Open problems ──

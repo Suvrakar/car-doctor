@@ -40,7 +40,8 @@ fun ChecksScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                     AppSurface(Modifier.fillMaxWidth(), radius = 20.dp, elevation = 5.dp, onClick = { active = c; result = null }) {
                         Column(Modifier.padding(16.dp)) {
                             Text(c.title.tr(), style = MaterialTheme.typography.titleMedium)
-                            Text(parts.joinToString { it.name.tr() }, style = MaterialTheme.typography.bodySmall)
+                            val uiLang = LocalLang.current
+                            Text(parts.joinToString { it.name.get(uiLang) }, style = MaterialTheme.typography.bodySmall)
                             last?.let { Text(if (it.passed) t("Last: OK", "শেষ: ঠিক আছে") else t("Last: needs attention", "শেষ: মনোযোগ দরকার"), color = if (it.passed) Good else Bad, style = MaterialTheme.typography.labelMedium) }
                         }
                     }

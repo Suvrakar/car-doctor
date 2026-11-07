@@ -313,8 +313,9 @@ fun VoiceLogFlow(vm: MainViewModel, vehicle: VehicleEntity, tpl: VehicleTemplate
             if (noSpeech) Text(t("Speech input isn't available on this phone. Type it instead.", "এই ফোনে কথা বলে লেখা নেই। লিখে দিন।"), style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(edit, { edit = it }, label = { Text(t("What you said", "আপনি যা বলেছেন")) }, modifier = Modifier.fillMaxWidth(),
                 trailingIcon = { TextButton(onClick = { interpret(edit) }) { Text(t("Read", "পড়ুন")) } })
+            val uiLang = LocalLang.current
             Text(when (a) {
-                is VoiceAction.Service -> t("Service: ", "সার্ভিস: ") + a.partIds.joinToString { tpl.part(it)?.name?.tr() ?: it } +
+                is VoiceAction.Service -> t("Service: ", "সার্ভিস: ") + a.partIds.joinToString { tpl.part(it)?.name?.get(uiLang) ?: it } +
                     (a.costBdt?.let { " · ৳${n(it)}" } ?: "") + (a.odometerKm?.let { " · ${n(it)} ${t("km", "কিমি")}" } ?: "")
                 is VoiceAction.Fuel -> (if (a.cng) t("CNG fill", "সিএনজি") else t("Fuel / charge", "জ্বালানি / চার্জ")) +
                     (a.amount?.let { " · $it" } ?: "") + (a.costBdt?.let { " · ৳${n(it)}" } ?: "") + (a.odometerKm?.let { " · ${n(it)} ${t("km", "কিমি")}" } ?: "")

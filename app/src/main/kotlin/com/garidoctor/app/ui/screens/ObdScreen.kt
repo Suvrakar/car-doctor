@@ -345,11 +345,13 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                     val red = verdicts.values.filter { it.level == LiveLevel.BAD }
                     val amber = verdicts.values.filter { it.level == LiveLevel.WARN }
                     if (red.isNotEmpty()) item {
+                        val uiLang = LocalLang.current
                         StatusBanner(Icons.Default.Error, Tone.BAD, red.first().message?.tr() ?: "",
-                            red.drop(1).joinToString("\n") { it.message?.tr() ?: "" }.ifBlank { t("Check this before driving further.", "আর চালানোর আগে এটি দেখুন।") })
+                            red.drop(1).joinToString("\n") { it.message?.get(uiLang) ?: "" }.ifBlank { t("Check this before driving further.", "আর চালানোর আগে এটি দেখুন।") })
                     } else if (amber.isNotEmpty()) item {
+                        val uiLang = LocalLang.current
                         StatusBanner(Icons.Default.Warning, Tone.WARN, t("${amber.size} reading(s) need attention", "${n(amber.size)}টি রিডিং দেখা দরকার"),
-                            amber.joinToString("\n") { it.message?.tr() ?: "" })
+                            amber.joinToString("\n") { it.message?.get(uiLang) ?: "" })
                     } else if (monitor.samples >= 10) item {
                         StatusBanner(Icons.Default.Verified, Tone.GOOD, t("All readings normal", "সব রিডিং স্বাভাবিক"),
                             t("Values must stay out of range for a few seconds before they're flagged.", "কয়েক সেকেন্ড সীমার বাইরে থাকলে তবেই সতর্ক করা হয়।"))
