@@ -12,6 +12,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
@@ -105,8 +112,8 @@ private fun BackupSection(vm: MainViewModel) {
     SectionCard(t("Backup", "ব্যাকআপ")) {
         Text(t("Logs, papers and settings as a small text file. Photos stay on this phone.", "লগ, কাগজ ও সেটিংস একটি ছোট টেক্সট ফাইলে। ছবি এই ফোনেই থাকে।"), style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = !busy, onClick = { exportLauncher.launch("garidoctor-backup-${com.garidoctor.app.data.today()}.json") }) { Text(t("Export file", "ফাইলে সেভ")) }
-            OutlinedButton(enabled = !busy, onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Text(t("Restore file", "ফাইল থেকে ফেরত")) }
+            OutlinedButton(enabled = !busy, onClick = { exportLauncher.launch("garidoctor-backup-${com.garidoctor.app.data.today()}.json") }) { Icon(androidx.compose.material.icons.Icons.Default.FileUpload, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Export file", "ফাইলে সেভ")) }
+            OutlinedButton(enabled = !busy, onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) { Icon(androidx.compose.material.icons.Icons.Default.Restore, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Restore file", "ফাইল থেকে ফেরত")) }
         }
         if (vm.cloudAvailable) {
             var email by remember { mutableStateOf("") }
@@ -264,13 +271,27 @@ private fun NotificationsSection(vm: MainViewModel) {
         Text(t("Service, paper and live-check reminders are made on this phone and always arrive, even offline.",
             "সার্ভিস, কাগজ ও লাইভ চেকের রিমাইন্ডার এই ফোনেই তৈরি হয় এবং অফলাইনেও আসে।"),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = {
+        LinkRow(androidx.compose.material.icons.Icons.Default.NotificationsActive, t("Phone notification settings", "ফোনের নোটিফিকেশন সেটিংস")) {
             val i = if (android.os.Build.VERSION.SDK_INT >= 26) android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
             else android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))
             runCatching { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        }) { Text(t("Phone notification settings", "ফোনের নোটিফিকেশন সেটিংস")) }
-        TextButton(onClick = { vm.open("inbox", null) }) { Text(t("Open notifications", "নোটিফিকেশন দেখুন")) }
+        }
+        LinkRow(androidx.compose.material.icons.Icons.Default.Inbox, t("Open notifications", "নোটিফিকেশন দেখুন")) { vm.open("inbox", null) }
     }
 }
 
+
+/** Settings link: leading icon, label, chevron; the whole row is the touch target. */
+@Composable
+private fun LinkRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).heightIn(min = 52.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(16.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

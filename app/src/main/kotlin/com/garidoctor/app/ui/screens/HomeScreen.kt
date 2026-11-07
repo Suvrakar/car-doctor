@@ -3,6 +3,8 @@
 package com.garidoctor.app.ui.screens
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -191,8 +193,8 @@ private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, sub
                 if (papers > 0) StatusPill(t("$papers paper(s)", "${n(papers)}টি কাগজ"), Tone.WARN, Modifier.align(Alignment.CenterVertically))
             }
             // One tap to the three most common jobs, without opening the vehicle first.
-            HorizontalDivider(Modifier.padding(vertical = Spacing.m), color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            HorizontalDivider(Modifier.padding(top = Spacing.m, bottom = Spacing.xs), color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth()) {
                 QuickButton(Icons.Default.Mic, t("Speak", "বলুন")) { onAction("speak") }
                 QuickButton(Icons.Default.Receipt, t("Scan bill", "বিল স্ক্যান")) { onAction("scan_bill") }
                 QuickButton(Icons.Default.LocalGasStation, t("Fuel", "জ্বালানি")) { onAction("fuel") }
@@ -220,10 +222,16 @@ private fun TaskRow(task: Task, multi: Boolean, onClick: () -> Unit) {
     ActionRow(icon, title, sub, tone, onClick = onClick)
 }
 
+/** Icon in a tonal circle with its label underneath (Google Pay / Maps shortcut style). */
 @Composable
-private fun QuickButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
-        Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text(label, maxLines = 1)
+private fun RowScope.QuickButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable(onClickLabel = label, onClick = onClick).padding(vertical = Spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconBadge(icon, Tone.NEUTRAL, 44.dp)
+        Gap(6.dp)
+        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
