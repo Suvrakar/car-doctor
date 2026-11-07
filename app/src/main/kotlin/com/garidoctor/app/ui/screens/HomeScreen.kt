@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.garidoctor.app.data.VehicleEntity
+import com.garidoctor.app.data.modelLabel
 import com.garidoctor.app.data.today
 import com.garidoctor.app.ui.*
 import com.garidoctor.app.ui.theme.AppSurface
@@ -140,7 +141,7 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
             }
             items(shownVehicles, key = { it.id }) { v ->
                 VehicleCard(v, st.checkups[v.id], st.snapshot.records[v.id], st.registry.template(v.templateId)?.let { tpl ->
-                    listOfNotNull(tpl.name.tr(), tpl.model(v.modelPresetId)?.let { "${it.brand} ${it.model}" }).joinToString(" · ")
+                    listOfNotNull(tpl.name.tr(), v.modelLabel(tpl)).joinToString(" · ")
                 } ?: "", onOpen = { onOpen(v.id) }, onOdometer = { onNav("odometer/${v.id}") }, onAction = { a -> onNav(if (a == "fuel") "fuel/${v.id}" else "vehicle/${v.id}?action=$a") })
             }
             if (tasks.isNotEmpty()) {

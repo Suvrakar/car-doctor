@@ -516,9 +516,27 @@
  "fleetFriendly": true,
  "models": [
   {
-   "id": "toyota_hiace",
-   "brand": "Toyota",
-   "model": "HiAce",
+   "id": "honda_odyssey",
+   "brand": "Honda",
+   "model": "Odyssey",
+   "overrides": {}
+  },
+  {
+   "id": "honda_stepwgn",
+   "brand": "Honda",
+   "model": "Stepwgn",
+   "overrides": {}
+  },
+  {
+   "id": "mazda_bongo",
+   "brand": "Mazda",
+   "model": "Bongo",
+   "overrides": {}
+  },
+  {
+   "id": "mitsubishi_delica",
+   "brand": "Mitsubishi",
+   "model": "Delica",
    "energyType": "DIESEL",
    "overrides": {
     "engine_oil": {
@@ -527,14 +545,49 @@
    }
   },
   {
-   "id": "toyota_noah",
-   "brand": "Toyota",
-   "model": "Noah"
-  },
-  {
    "id": "nissan_caravan",
    "brand": "Nissan",
    "model": "Caravan",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_nv350_urvan",
+   "brand": "Nissan",
+   "model": "NV350 Urvan",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_serena",
+   "brand": "Nissan",
+   "model": "Serena",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_alphard_vellfire",
+   "brand": "Toyota",
+   "model": "Alphard / Vellfire",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_esquire",
+   "brand": "Toyota",
+   "model": "Esquire",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_hiace",
+   "brand": "Toyota",
+   "model": "HiAce",
    "energyType": "DIESEL",
    "overrides": {
     "engine_oil": {
@@ -552,6 +605,43 @@
      "intervalKm": 3500
     }
    }
+  },
+  {
+   "id": "toyota_hiace_petrol",
+   "brand": "Toyota",
+   "model": "HiAce (petrol)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_noah",
+   "brand": "Toyota",
+   "model": "Noah"
+  },
+  {
+   "id": "toyota_noah_voxy_hybrid",
+   "brand": "Toyota",
+   "model": "Noah / Voxy Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "toyota_townace_liteace",
+   "brand": "Toyota",
+   "model": "TownAce / LiteAce",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_voxy",
+   "brand": "Toyota",
+   "model": "Voxy",
+   "overrides": {}
   }
  ]
 }

@@ -50,7 +50,33 @@ Everything that decides something (score, due dates, alerts, diagnoses, decoding
 }
 ```
 
-Validation (`TemplateRegistry.validate`): non-empty parts, unique ids, weight 1..40, at least one interval per part, `checkId` must exist, model overrides must target existing parts. Invalid remote templates are rejected and the bundled one stays.
+Validation (`TemplateRegistry.validate`): non-empty parts, unique part and model ids, weight 1..40, at least one interval per part, `checkId` must exist, model overrides must target existing parts. Invalid remote templates are rejected and the bundled one stays.
+
+## Model catalogue and new models
+
+The bundled presets cover the Bangladesh market (reconditioned Japanese cars, locally sold cars,
+bikes, scooters, microbuses, pickups, buses, trucks). A model id is permanent once shipped:
+saved vehicles reference it, so never rename or remove one (fix the display name instead).
+
+When a new model launches, there are three layers, from fastest to slowest:
+
+1. **Remote Config, no app update.** Set `models_<type>` (e.g. `models_car`) to a JSON array of
+   presets. Same id = update, new id = add. All-or-nothing: one bad entry (blank field, override of
+   an unknown part) rejects the whole value and the app keeps what it had. Phones pick it up
+   within ~6 h (fetch interval).
+   ```json
+   [{"id": "toyota_corolla_cross_2026", "brand": "Toyota", "model": "Corolla Cross (2026)",
+     "overrides": {"engine_oil": {"intervalKm": 5000}}}]
+   ```
+2. **The user, right now.** If a model isn't listed, the user types brand + model ("My model isn't
+   listed", or "Add “…”" straight from an empty search). It's saved as `customBrand`/`customModel`
+   with the type's typical intervals.
+3. **Auto-link.** Every time templates load (startup and after a Remote Config fetch),
+   `Repository.linkCustomModels` links typed-in vehicles to a preset whose brand and model match
+   (case, spaces and punctuation ignored). The vehicle then gets that model's own intervals.
+
+Fold Remote Config additions into `core/src/main/resources/templates/*.json` at the next release so
+fresh installs have them offline.
 
 ## Health score rules (`HealthScoreEngine`)
 

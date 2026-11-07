@@ -73,6 +73,19 @@ data class VehicleTemplate(
 ) {
     fun part(id: String): PartTemplate? = parts.firstOrNull { it.id == id }
     fun model(id: String?): ModelPreset? = id?.let { mid -> models.firstOrNull { it.id == mid } }
+
+    /**
+     * Preset matching a brand/model the user typed ("toyota", "corolla-axio" → Corolla Axio),
+     * ignoring case, spaces and punctuation. Used to link "not listed" vehicles once their model
+     * is added to the catalogue.
+     */
+    fun findModel(brand: String?, model: String?): ModelPreset? {
+        val b = norm(brand).ifEmpty { return null }
+        val m = norm(model).ifEmpty { return null }
+        return models.firstOrNull { norm(it.brand) == b && norm(it.model) == m }
+    }
+
+    private fun norm(s: String?): String = s.orEmpty().lowercase().filter { it.isLetterOrDigit() }
     fun check(id: String?): GuidedCheck? = id?.let { cid -> checks.firstOrNull { it.id == cid } }
 
     /**

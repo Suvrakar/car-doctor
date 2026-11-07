@@ -103,6 +103,20 @@ class Repository(private val dao: GariDao, val registry: () -> TemplateRegistry,
         return id
     }
     suspend fun updateVehicle(v: VehicleEntity) = dao.update(v)
+
+    /**
+     * Vehicles added as "not listed" get linked to their catalogue preset (and its service
+     * intervals) as soon as that model appears. Runs whenever the templates (re)load.
+     */
+    suspend fun linkCustomModels(reg: TemplateRegistry): Int {
+        var linked = 0
+        dao.vehiclesOnce().filter { it.modelPresetId == null && !it.customModel.isNullOrBlank() }.forEach { v ->
+            reg.template(v.templateId)?.findModel(v.customBrand, v.customModel)?.let { p ->
+                dao.update(v.copy(modelPresetId = p.id)); linked++
+            }
+        }
+        return linked
+    }
     suspend fun deleteVehicle(v: VehicleEntity) = dao.delete(v)
 
     /** Odometer only moves forward; returns false if the reading was lower than the current one. */

@@ -514,73 +514,89 @@
  "supportsObd": true,
  "models": [
   {
-   "id": "toyota_axio",
-   "brand": "Toyota",
-   "model": "Corolla Axio",
+   "id": "audi_a4",
+   "brand": "Audi",
+   "model": "A4",
    "overrides": {
     "engine_oil": {
-     "intervalKm": 5000
+     "intervalKm": 10000
     }
    }
   },
   {
-   "id": "toyota_allion",
-   "brand": "Toyota",
-   "model": "Allion",
+   "id": "bmw_3_series",
+   "brand": "BMW",
+   "model": "3 Series",
    "overrides": {
     "engine_oil": {
-     "intervalKm": 5000
+     "intervalKm": 10000
     }
    }
   },
   {
-   "id": "toyota_premio",
-   "brand": "Toyota",
-   "model": "Premio",
+   "id": "bmw_5_series",
+   "brand": "BMW",
+   "model": "5 Series",
    "overrides": {
     "engine_oil": {
-     "intervalKm": 5000
+     "intervalKm": 10000
     }
    }
   },
   {
-   "id": "toyota_corolla_x",
-   "brand": "Toyota",
-   "model": "Corolla X / G (old)",
-   "overrides": {
-    "engine_oil": {
-     "intervalKm": 4000
-    }
-   }
-  },
-  {
-   "id": "toyota_prius",
-   "brand": "Toyota",
-   "model": "Prius (hybrid)",
-   "overrides": {
-    "engine_oil": {
-     "intervalKm": 7500
-    },
-    "battery": {
-     "intervalKm": null,
-     "intervalMonths": 48
-    }
-   }
-  },
-  {
-   "id": "toyota_aqua",
-   "brand": "Toyota",
-   "model": "Aqua (hybrid)",
-   "overrides": {
-    "engine_oil": {
-     "intervalKm": 7500
-    }
-   }
-  },
-  {
-   "id": "honda_vezel",
+   "id": "honda_accord",
    "brand": "Honda",
-   "model": "Vezel",
+   "model": "Accord",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "honda_city",
+   "brand": "Honda",
+   "model": "City",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "honda_civic",
+   "brand": "Honda",
+   "model": "Civic",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "honda_fit_jazz",
+   "brand": "Honda",
+   "model": "Fit / Jazz",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "honda_fit_hybrid",
+   "brand": "Honda",
+   "model": "Fit Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "honda_freed",
+   "brand": "Honda",
+   "model": "Freed",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -598,9 +614,169 @@
    }
   },
   {
-   "id": "nissan_xtrail",
-   "brand": "Nissan",
-   "model": "X-Trail",
+   "id": "honda_insight_hybrid",
+   "brand": "Honda",
+   "model": "Insight (hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "honda_shuttle_hybrid",
+   "brand": "Honda",
+   "model": "Shuttle (hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "honda_vezel",
+   "brand": "Honda",
+   "model": "Vezel",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "hyundai_accent",
+   "brand": "Hyundai",
+   "model": "Accent",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "hyundai_elantra",
+   "brand": "Hyundai",
+   "model": "Elantra",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "hyundai_i10_grand_i10",
+   "brand": "Hyundai",
+   "model": "i10 / Grand i10",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "hyundai_sonata",
+   "brand": "Hyundai",
+   "model": "Sonata",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "kia_cerato",
+   "brand": "Kia",
+   "model": "Cerato",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "kia_picanto",
+   "brand": "Kia",
+   "model": "Picanto",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "kia_rio",
+   "brand": "Kia",
+   "model": "Rio",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "lexus_es_is",
+   "brand": "Lexus",
+   "model": "ES / IS",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "mazda_mazda2_demio",
+   "brand": "Mazda",
+   "model": "Mazda2 / Demio",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "mazda_mazda3_axela",
+   "brand": "Mazda",
+   "model": "Mazda3 / Axela",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "mercedes_benz_c_class",
+   "brand": "Mercedes-Benz",
+   "model": "C-Class",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "mercedes_benz_e_class",
+   "brand": "Mercedes-Benz",
+   "model": "E-Class",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "mg_mg5",
+   "brand": "MG",
+   "model": "MG5",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "mitsubishi_attrage",
+   "brand": "Mitsubishi",
+   "model": "Attrage",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -618,12 +794,262 @@
    }
   },
   {
+   "id": "mitsubishi_mirage",
+   "brand": "Mitsubishi",
+   "model": "Mirage",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "mitsubishi_xpander",
+   "brand": "Mitsubishi",
+   "model": "Xpander",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_bluebird_sylphy",
+   "brand": "Nissan",
+   "model": "Bluebird Sylphy",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_march",
+   "brand": "Nissan",
+   "model": "March",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_note_note_e_power",
+   "brand": "Nissan",
+   "model": "Note / Note e-Power",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_sunny",
+   "brand": "Nissan",
+   "model": "Sunny",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_tiida",
+   "brand": "Nissan",
+   "model": "Tiida",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_xtrail",
+   "brand": "Nissan",
+   "model": "X-Trail",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "proton_iriz",
+   "brand": "Proton",
+   "model": "Iriz",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "proton_persona",
+   "brand": "Proton",
+   "model": "Persona",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "proton_saga",
+   "brand": "Proton",
+   "model": "Saga",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "subaru_impreza",
+   "brand": "Subaru",
+   "model": "Impreza",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "suzuki_alto",
    "brand": "Suzuki",
    "model": "Alto 800",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_alto_k10",
+   "brand": "Suzuki",
+   "model": "Alto K10",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_baleno",
+   "brand": "Suzuki",
+   "model": "Baleno",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_celerio",
+   "brand": "Suzuki",
+   "model": "Celerio",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_ciaz",
+   "brand": "Suzuki",
+   "model": "Ciaz",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_cultus",
+   "brand": "Suzuki",
+   "model": "Cultus",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_dzire",
+   "brand": "Suzuki",
+   "model": "Dzire",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_ertiga",
+   "brand": "Suzuki",
+   "model": "Ertiga",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_swift",
+   "brand": "Suzuki",
+   "model": "Swift",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_wagon_r",
+   "brand": "Suzuki",
+   "model": "Wagon R",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "tata_indica_indigo",
+   "brand": "Tata",
+   "model": "Indica / Indigo",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "tata_nano",
+   "brand": "Tata",
+   "model": "Nano",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_allion",
+   "brand": "Toyota",
+   "model": "Allion",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_aqua",
+   "brand": "Toyota",
+   "model": "Aqua (hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
     }
    }
   },
@@ -661,6 +1087,228 @@
     },
     "spark_plugs": {
      "intervalKm": 20000
+    }
+   }
+  },
+  {
+   "id": "toyota_belta",
+   "brand": "Toyota",
+   "model": "Belta",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_camry",
+   "brand": "Toyota",
+   "model": "Camry",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_camry_hybrid",
+   "brand": "Toyota",
+   "model": "Camry Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "toyota_corolla_new_2019_on",
+   "brand": "Toyota",
+   "model": "Corolla (new, 2019 on)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_axio",
+   "brand": "Toyota",
+   "model": "Corolla Axio",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_corolla_axio_hybrid",
+   "brand": "Toyota",
+   "model": "Corolla Axio Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "toyota_corolla_fielder",
+   "brand": "Toyota",
+   "model": "Corolla Fielder",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_corolla_fielder_cng_converted",
+   "brand": "Toyota",
+   "model": "Corolla Fielder (CNG converted)",
+   "energyType": "PETROL_CNG",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 4000
+    },
+    "spark_plugs": {
+     "intervalKm": 20000
+    }
+   }
+  },
+  {
+   "id": "toyota_corolla_fielder_hybrid",
+   "brand": "Toyota",
+   "model": "Corolla Fielder Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "toyota_corolla_x",
+   "brand": "Toyota",
+   "model": "Corolla X / G (old)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 4000
+    }
+   }
+  },
+  {
+   "id": "toyota_crown",
+   "brand": "Toyota",
+   "model": "Crown",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_mark_x",
+   "brand": "Toyota",
+   "model": "Mark X",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_passo",
+   "brand": "Toyota",
+   "model": "Passo",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_premio",
+   "brand": "Toyota",
+   "model": "Premio",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_premio_allion_cng_converted",
+   "brand": "Toyota",
+   "model": "Premio / Allion (CNG converted)",
+   "energyType": "PETROL_CNG",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 4000
+    },
+    "spark_plugs": {
+     "intervalKm": 20000
+    }
+   }
+  },
+  {
+   "id": "toyota_prius",
+   "brand": "Toyota",
+   "model": "Prius (hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    },
+    "battery": {
+     "intervalKm": null,
+     "intervalMonths": 48
+    }
+   }
+  },
+  {
+   "id": "toyota_prius_hybrid",
+   "brand": "Toyota",
+   "model": "Prius α (hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "toyota_probox_succeed",
+   "brand": "Toyota",
+   "model": "Probox / Succeed",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_sienta",
+   "brand": "Toyota",
+   "model": "Sienta",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_vitz_yaris",
+   "brand": "Toyota",
+   "model": "Vitz / Yaris",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_wish",
+   "brand": "Toyota",
+   "model": "Wish",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
     }
    }
   }

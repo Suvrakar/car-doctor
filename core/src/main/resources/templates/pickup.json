@@ -465,19 +465,20 @@
  "fleetFriendly": true,
  "models": [
   {
-   "id": "tata_ace",
-   "brand": "Tata",
-   "model": "Ace / Super Ace"
+   "id": "ashok_leyland_dost",
+   "brand": "Ashok Leyland",
+   "model": "Dost",
+   "overrides": {}
   },
   {
-   "id": "mahindra_bolero_pickup",
-   "brand": "Mahindra",
-   "model": "Bolero Pik-Up"
-  },
-  {
-   "id": "toyota_hilux",
-   "brand": "Toyota",
-   "model": "Hilux"
+   "id": "ford_ranger",
+   "brand": "Ford",
+   "model": "Ranger",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
   },
   {
    "id": "isuzu_dmax",
@@ -485,9 +486,78 @@
    "model": "D-Max"
   },
   {
+   "id": "mahindra_bolero_pickup",
+   "brand": "Mahindra",
+   "model": "Bolero Pik-Up"
+  },
+  {
+   "id": "mahindra_jeeto",
+   "brand": "Mahindra",
+   "model": "Jeeto",
+   "overrides": {}
+  },
+  {
+   "id": "mahindra_maxx_pik_up",
+   "brand": "Mahindra",
+   "model": "Maxx Pik-Up",
+   "overrides": {}
+  },
+  {
+   "id": "mitsubishi_l200_triton",
+   "brand": "Mitsubishi",
+   "model": "L200 / Triton",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_navara",
+   "brand": "Nissan",
+   "model": "Navara",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "tata_ace",
+   "brand": "Tata",
+   "model": "Ace / Super Ace"
+  },
+  {
+   "id": "tata_intra_v30",
+   "brand": "Tata",
+   "model": "Intra V30",
+   "overrides": {}
+  },
+  {
    "id": "tata_ultra",
    "brand": "Tata",
    "model": "Ultra 1014"
+  },
+  {
+   "id": "tata_xenon_yodha",
+   "brand": "Tata",
+   "model": "Xenon / Yodha",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_hilux",
+   "brand": "Toyota",
+   "model": "Hilux"
+  },
+  {
+   "id": "toyota_hilux_revo",
+   "brand": "Toyota",
+   "model": "Hilux Revo",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
   }
  ]
 }

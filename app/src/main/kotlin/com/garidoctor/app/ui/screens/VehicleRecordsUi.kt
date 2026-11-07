@@ -1,5 +1,6 @@
 package com.garidoctor.app.ui.screens
 
+import com.garidoctor.app.data.modelLabel
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -29,7 +30,7 @@ import com.garidoctor.core.template.VehicleTemplate
 fun VehicleEntity.identity(tpl: VehicleTemplate?, lang: Lang) = VehicleIdentity(
     nickname = nickname,
     vehicleType = tpl?.name?.get(lang) ?: templateId,
-    makeModel = tpl?.model(modelPresetId)?.let { "${it.brand} ${it.model}" },
+    makeModel = modelLabel(tpl),
     registrationNo = registrationNo, engineNo = engineNo, chassisNo = chassisNo,
     driverName = driverName, driverLicenceNo = driverLicenceNo, driverPhone = driverPhone,
 )
@@ -92,7 +93,7 @@ fun rememberPassportAction(vm: MainViewModel, id: Long): (PassportMode) -> Unit 
         val tpl = st.registry.template(v.templateId) ?: return@make
         val c = st.checkups[id] ?: return@make
         val rec = st.snapshot.records[id] ?: return@make
-        val p = VehiclePassport.build(rec.vehicle, tpl.name.get(lang), tpl.model(v.modelPresetId)?.let { "${it.brand} ${it.model}" },
+        val p = VehiclePassport.build(rec.vehicle, tpl.name.get(lang), v.modelLabel(tpl),
             c.health, rec.services, rec.documents, c.fuel, today())
         runCatching {
             PassportPdf.write(ctx, p, { pid -> tpl.part(pid)?.name?.get(lang) ?: pid }, lang,

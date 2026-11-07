@@ -464,19 +464,31 @@
  "fleetFriendly": true,
  "models": [
   {
-   "id": "hino_ak1j",
-   "brand": "Hino",
-   "model": "AK1J / RM2"
-  },
-  {
    "id": "ashok_leyland_viking",
    "brand": "Ashok Leyland",
    "model": "Viking / Falcon"
   },
   {
-   "id": "tata_lp_bus",
-   "brand": "Tata",
-   "model": "LP 1512 / Starbus"
+   "id": "eicher_skyline",
+   "brand": "Eicher",
+   "model": "Skyline Pro"
+  },
+  {
+   "id": "hino_ak1j",
+   "brand": "Hino",
+   "model": "AK1J / RM2"
+  },
+  {
+   "id": "hyundai_county",
+   "brand": "Hyundai",
+   "model": "County",
+   "overrides": {}
+  },
+  {
+   "id": "hyundai_universe",
+   "brand": "Hyundai",
+   "model": "Universe",
+   "overrides": {}
   },
   {
    "id": "isuzu_journey",
@@ -489,9 +501,27 @@
    }
   },
   {
-   "id": "eicher_skyline",
-   "brand": "Eicher",
-   "model": "Skyline Pro"
+   "id": "mitsubishi_rosa",
+   "brand": "Mitsubishi",
+   "model": "Rosa",
+   "overrides": {}
+  },
+  {
+   "id": "scania_k_series_coach",
+   "brand": "Scania",
+   "model": "K-series coach",
+   "overrides": {}
+  },
+  {
+   "id": "tata_lp_bus",
+   "brand": "Tata",
+   "model": "LP 1512 / Starbus"
+  },
+  {
+   "id": "tata_lpo_1618",
+   "brand": "Tata",
+   "model": "LPO 1618",
+   "overrides": {}
   },
   {
    "id": "toyota_coaster",
@@ -502,6 +532,12 @@
      "intervalKm": 7500
     }
    }
+  },
+  {
+   "id": "volvo_b9r_b11r",
+   "brand": "Volvo",
+   "model": "B9R / B11R",
+   "overrides": {}
   }
  ]
 }

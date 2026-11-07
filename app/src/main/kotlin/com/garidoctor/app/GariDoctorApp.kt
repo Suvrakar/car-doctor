@@ -66,6 +66,7 @@ class GariDoctorApp : Application() {
             // 1. What the first screen needs: templates and the chosen language's catalog.
             _registry.value = TemplateRegistry.load(assetText)
             _ready.value = true
+            runCatching { repository.linkCustomModels(_registry.value) }
             Translations.preload(prefs.lang.value)
             // 2. Everything else, after the UI is up.
             createChannels()
@@ -78,7 +79,10 @@ class GariDoctorApp : Application() {
             delay(1500) // ads, billing and remote config are heavy; let the first screens settle
             withContext(Dispatchers.Main) {
                 billing.start()
-                remote.fetch { applyRemote -> appScope.launch { _registry.value = TemplateRegistry.load(assetText).also(applyRemote) } }
+                remote.fetch { applyRemote -> appScope.launch {
+                    _registry.value = TemplateRegistry.load(assetText).also(applyRemote)
+                    runCatching { repository.linkCustomModels(_registry.value) } // new remote models may match typed-in ones
+                } }
             }
             if (!prefs.pro.value) Ads.init(this@GariDoctorApp) // MobileAds may initialise off the main thread
         }

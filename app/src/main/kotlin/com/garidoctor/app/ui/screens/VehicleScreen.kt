@@ -31,6 +31,7 @@ import com.garidoctor.app.ui.theme.Spacing
 import com.garidoctor.app.ui.theme.Tone
 import com.garidoctor.app.ui.theme.tone
 import com.garidoctor.app.data.today
+import com.garidoctor.app.data.modelLabel
 import com.garidoctor.core.VehicleDoctor
 import com.garidoctor.core.fuel.FuelAnalyzer
 import com.garidoctor.core.health.DeductionKind
@@ -111,7 +112,7 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
                         Gap(Spacing.m)
                         StatusPill(c.health.band.label.tr(), c.health.band.tone())
                         Gap(Spacing.s)
-                        Text("${tpl.name.tr()}${tpl.model(v.modelPresetId)?.let { " · ${it.brand} ${it.model}" } ?: ""}${v.registrationNo?.let { " · $it" } ?: ""}",
+                        Text("${tpl.name.tr()}${v.modelLabel(tpl)?.let { " · $it" } ?: ""}${v.registrationNo?.let { " · $it" } ?: ""}",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         Gap(Spacing.s)
                         AssistChip(onClick = { nav("odometer/$id") }, label = { Text("${n(v.odometerKm)} ${t("km · update", "কিমি · আপডেট")}") },

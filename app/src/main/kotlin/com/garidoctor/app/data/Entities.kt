@@ -27,7 +27,16 @@ data class VehicleEntity(
     val engineNo: String? = null,
     val chassisNo: String? = null,
     val driverLicenceNo: String? = null,
+    // Schema v3: what the user typed when their model wasn't in the catalogue. Linked to a preset
+    // automatically once that model is added (bundled or via Remote Config `models_<type>`).
+    val customBrand: String? = null,
+    val customModel: String? = null,
 )
+
+/** "Toyota Corolla Axio": the catalogue preset if linked, else what the user typed; null if neither. */
+fun VehicleEntity.modelLabel(tpl: com.garidoctor.core.template.VehicleTemplate?): String? =
+    tpl?.model(modelPresetId)?.let { "${it.brand} ${it.model}" }
+        ?: listOfNotNull(customBrand, customModel).joinToString(" ").trim().ifBlank { null }
 
 
 @Serializable

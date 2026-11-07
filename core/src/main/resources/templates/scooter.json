@@ -383,9 +383,50 @@
  "fleetFriendly": true,
  "models": [
   {
+   "id": "hero_maestro_edge",
+   "brand": "Hero",
+   "model": "Maestro Edge",
+   "overrides": {}
+  },
+  {
+   "id": "hero_pleasure",
+   "brand": "Hero",
+   "model": "Pleasure+",
+   "overrides": {}
+  },
+  {
+   "id": "honda_activa",
+   "brand": "Honda",
+   "model": "Activa",
+   "overrides": {}
+  },
+  {
    "id": "honda_dio",
    "brand": "Honda",
    "model": "Dio"
+  },
+  {
+   "id": "honda_pcx_160",
+   "brand": "Honda",
+   "model": "PCX 160",
+   "overrides": {}
+  },
+  {
+   "id": "suzuki_access_125",
+   "brand": "Suzuki",
+   "model": "Access 125"
+  },
+  {
+   "id": "suzuki_burgman_street_125",
+   "brand": "Suzuki",
+   "model": "Burgman Street 125",
+   "overrides": {}
+  },
+  {
+   "id": "tvs_jupiter",
+   "brand": "TVS",
+   "model": "Jupiter",
+   "overrides": {}
   },
   {
    "id": "tvs_ntorq_125",
@@ -393,14 +434,20 @@
    "model": "Ntorq 125"
   },
   {
-   "id": "yamaha_ray_zr",
-   "brand": "Yamaha",
-   "model": "Ray ZR 125"
+   "id": "tvs_wego",
+   "brand": "TVS",
+   "model": "Wego",
+   "overrides": {}
   },
   {
-   "id": "suzuki_access_125",
-   "brand": "Suzuki",
-   "model": "Access 125"
+   "id": "vespa_sxl_150",
+   "brand": "Vespa",
+   "model": "SXL 150",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
   },
   {
    "id": "vespa_vxl",
@@ -411,6 +458,23 @@
      "intervalKm": 3000
     }
    }
+  },
+  {
+   "id": "yamaha_aerox_155",
+   "brand": "Yamaha",
+   "model": "Aerox 155",
+   "overrides": {}
+  },
+  {
+   "id": "yamaha_fascino_125",
+   "brand": "Yamaha",
+   "model": "Fascino 125",
+   "overrides": {}
+  },
+  {
+   "id": "yamaha_ray_zr",
+   "brand": "Yamaha",
+   "model": "Ray ZR 125"
   }
  ]
 }

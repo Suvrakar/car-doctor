@@ -62,6 +62,8 @@ fun AddVehicleScreen(vm: MainViewModel, onBack: () -> Unit, onCreated: (Long) ->
     var step by rememberSaveable { mutableIntStateOf(0) }
     var templateId by rememberSaveable { mutableStateOf<String?>(null) }
     var modelId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Search text carried into "not listed", so the user doesn't type their model twice.
+    var typed by rememberSaveable { mutableStateOf("") }
     val tpl = templateId?.let { st.registry.template(it) }
     // Types without model presets (e.g. "Other vehicle") skip the model step both ways.
     val stepBack: () -> Unit = { step = if (step == 2 && tpl?.models.isNullOrEmpty()) 0 else step - 1 }
@@ -84,8 +86,8 @@ fun AddVehicleScreen(vm: MainViewModel, onBack: () -> Unit, onCreated: (Long) ->
             ) { s ->
                 when (s) {
                     0 -> TypeStep(st.registry.all, templateId) { templateId = it; modelId = null; step = if (st.registry.template(it)?.models.isNullOrEmpty()) 2 else 1 }
-                    1 -> if (tpl != null) ModelStep(tpl, modelId) { modelId = it; step = 2 }
-                    else -> if (tpl != null) DetailsStep(vm, tpl, modelId, onCreated)
+                    1 -> if (tpl != null) ModelStep(tpl, modelId, onOther = { q -> modelId = null; typed = q; step = 2 }) { modelId = it; step = 2 }
+                    else -> if (tpl != null) DetailsStep(vm, tpl, modelId, typed, onCreated)
                 }
             }
         }
@@ -112,7 +114,7 @@ private fun TypeStep(all: List<VehicleTemplate>, selected: String?, onPick: (Str
 }
 
 @Composable
-private fun ModelStep(tpl: VehicleTemplate, selected: String?, onPick: (String?) -> Unit) {
+private fun ModelStep(tpl: VehicleTemplate, selected: String?, onOther: (String) -> Unit, onPick: (String?) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val models: List<ModelPreset> = tpl.models.filter { query.isBlank() || "${it.brand} ${it.model}".contains(query.trim(), ignoreCase = true) }
     Column {
@@ -127,8 +129,13 @@ private fun ModelStep(tpl: VehicleTemplate, selected: String?, onPick: (String?)
                             trailing = { if (m.id == selected) Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }, onClick = { onPick(m.id) })
                     }
                     if (models.isNotEmpty()) RowDivider()
-                    ActionRow(Icons.Default.MoreHoriz, t("Other / not listed", "অন্যান্য / তালিকায় নেই"), t("Uses typical intervals; you can edit them later", "সাধারণ সময়সূচি; পরে বদলাতে পারবেন"),
-                        onClick = { onPick(null) })
+                    val q = query.trim()
+                    if (q.isNotEmpty() && models.isEmpty())
+                        ActionRow(Icons.Default.Add, t("Add “$q”", "“$q” যোগ করুন"), t("Not in our list yet — we'll use typical intervals and link it when it's added", "এখনো তালিকায় নেই — সাধারণ সময়সূচি ব্যবহার হবে, যোগ হলে মিলিয়ে নেওয়া হবে"),
+                            onClick = { onOther(q) })
+                    else
+                        ActionRow(Icons.Default.MoreHoriz, t("My model isn't listed", "আমার মডেল তালিকায় নেই"), t("Type the brand and model on the next step", "পরের ধাপে ব্র্যান্ড ও মডেল লিখুন"),
+                            onClick = { onOther(q) })
                 }
             }
         }
@@ -138,9 +145,15 @@ private fun ModelStep(tpl: VehicleTemplate, selected: String?, onPick: (String?)
 private val CircleShape50 = androidx.compose.foundation.shape.RoundedCornerShape(50)
 
 @Composable
-private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String?, onCreated: (Long) -> Unit) {
+private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String?, typed: String, onCreated: (Long) -> Unit) {
     val preset = tpl.model(modelId)
-    var nickname by rememberSaveable { mutableStateOf(preset?.model ?: "") }
+    // "Not listed": split the search text into brand + model when the first word is a known brand.
+    val knownBrands = remember(tpl) { tpl.models.map { it.brand }.distinct() }
+    val typedBrand = knownBrands.firstOrNull { typed.startsWith(it, ignoreCase = true) && (typed.length == it.length || typed[it.length] == ' ') }
+    var brand by rememberSaveable { mutableStateOf(typedBrand ?: "") }
+    var model by rememberSaveable { mutableStateOf(typedBrand?.let { typed.drop(it.length).trim() } ?: typed) }
+    val custom = preset == null && tpl.models.isNotEmpty()
+    var nickname by rememberSaveable { mutableStateOf(preset?.model ?: model) }
     var reg by rememberSaveable { mutableStateOf("") }
     var odo by rememberSaveable { mutableStateOf("") }
     var energy by rememberSaveable { mutableStateOf(preset?.energyType ?: tpl.defaultEnergy) }
@@ -153,6 +166,13 @@ private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String
     val electric = energy == EnergyType.ELECTRIC_LEAD_ACID || energy == EnergyType.ELECTRIC_LITHIUM
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.gutter).imePadding(), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        if (custom) {
+            OutlinedTextField(brand, { brand = it }, label = { Text(t("Brand", "ব্র্যান্ড")) }, placeholder = { Text(knownBrands.take(3).joinToString(", ")) },
+                singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(model, { if (nickname.isBlank() || nickname == model) nickname = it; model = it }, label = { Text(t("Model", "মডেল")) },
+                supportingText = { Text(t("We'll use typical service intervals and switch to this model's own once it's in our list.", "সাধারণ সার্ভিস সময়সূচি ব্যবহার হবে; মডেলটি তালিকায় এলে এর নিজস্ব সময়সূচিতে বদলে যাবে।")) },
+                singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
         OutlinedTextField(nickname, { nickname = it }, label = { Text(t("Nickname", "নাম")) }, placeholder = { Text(t("e.g. My Pulsar", "যেমন: আমার পালসার")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         NumberField(odo, { odo = it }, t("Current odometer (km)", "বর্তমান ওডোমিটার (কিমি)"), supporting = t("Read it from the meter", "মিটার দেখে লিখুন"))
         NumberField(lastOilKm, { lastOilKm = it }, t("Last engine-oil change at (km) — optional", "শেষ ইঞ্জিন অয়েল বদল (কিমি) — ঐচ্ছিক"),
@@ -173,7 +193,10 @@ private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             onClick = {
                 saving = true
-                val v = VehicleEntity(templateId = tpl.id, modelPresetId = modelId, nickname = nickname.trim(), registrationNo = reg.trim().ifBlank { null },
+                // A typed model that is actually in the catalogue is linked right away.
+                val matched = if (custom) tpl.findModel(brand, model)?.id else null
+                val v = VehicleEntity(templateId = tpl.id, modelPresetId = modelId ?: matched,
+                    customBrand = brand.trim().takeIf { custom && it.isNotEmpty() }, customModel = model.trim().takeIf { custom && it.isNotEmpty() }, nickname = nickname.trim(), registrationNo = reg.trim().ifBlank { null },
                     odometerKm = km!!, baselineKm = km, energyType = energy.name, createdAtEpochDay = today(),
                     driverName = driver.trim().ifBlank { null }, ratedRangeKm = range.toDoubleOrNull())
                 vm.addVehicle(v) { id ->

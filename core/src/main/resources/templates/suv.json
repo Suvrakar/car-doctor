@@ -489,9 +489,15 @@
  "fleetFriendly": true,
  "models": [
   {
-   "id": "toyota_prado",
-   "brand": "Toyota",
-   "model": "Land Cruiser Prado",
+   "id": "chery_tiggo_4_tiggo_7",
+   "brand": "Chery",
+   "model": "Tiggo 4 / Tiggo 7",
+   "overrides": {}
+  },
+  {
+   "id": "ford_everest",
+   "brand": "Ford",
+   "model": "Everest",
    "energyType": "DIESEL",
    "overrides": {
     "engine_oil": {
@@ -500,14 +506,182 @@
    }
   },
   {
-   "id": "toyota_harrier",
-   "brand": "Toyota",
-   "model": "Harrier"
+   "id": "haval_h6",
+   "brand": "Haval",
+   "model": "H6",
+   "overrides": {}
   },
   {
-   "id": "toyota_rav4",
-   "brand": "Toyota",
-   "model": "RAV4"
+   "id": "haval_jolion",
+   "brand": "Haval",
+   "model": "Jolion",
+   "overrides": {}
+  },
+  {
+   "id": "honda_crv",
+   "brand": "Honda",
+   "model": "CR-V"
+  },
+  {
+   "id": "honda_hr_v",
+   "brand": "Honda",
+   "model": "HR-V",
+   "overrides": {}
+  },
+  {
+   "id": "honda_vezel_hybrid",
+   "brand": "Honda",
+   "model": "Vezel Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "hyundai_creta",
+   "brand": "Hyundai",
+   "model": "Creta",
+   "overrides": {}
+  },
+  {
+   "id": "hyundai_santa_fe",
+   "brand": "Hyundai",
+   "model": "Santa Fe",
+   "overrides": {}
+  },
+  {
+   "id": "hyundai_tucson",
+   "brand": "Hyundai",
+   "model": "Tucson"
+  },
+  {
+   "id": "isuzu_mu_x",
+   "brand": "Isuzu",
+   "model": "MU-X",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "kia_seltos",
+   "brand": "Kia",
+   "model": "Seltos",
+   "overrides": {}
+  },
+  {
+   "id": "kia_sorento",
+   "brand": "Kia",
+   "model": "Sorento",
+   "overrides": {}
+  },
+  {
+   "id": "kia_sportage",
+   "brand": "Kia",
+   "model": "Sportage",
+   "overrides": {}
+  },
+  {
+   "id": "land_rover_defender_discovery",
+   "brand": "Land Rover",
+   "model": "Defender / Discovery",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "lexus_lx",
+   "brand": "Lexus",
+   "model": "LX",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "lexus_rx",
+   "brand": "Lexus",
+   "model": "RX",
+   "overrides": {}
+  },
+  {
+   "id": "mahindra_bolero",
+   "brand": "Mahindra",
+   "model": "Bolero",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "mahindra_scorpio",
+   "brand": "Mahindra",
+   "model": "Scorpio",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "mahindra_xuv700",
+   "brand": "Mahindra",
+   "model": "XUV700",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "mazda_cx_5",
+   "brand": "Mazda",
+   "model": "CX-5",
+   "overrides": {}
+  },
+  {
+   "id": "mg_hs",
+   "brand": "MG",
+   "model": "HS",
+   "overrides": {}
+  },
+  {
+   "id": "mg_zs",
+   "brand": "MG",
+   "model": "ZS",
+   "overrides": {}
+  },
+  {
+   "id": "mitsubishi_eclipse_cross",
+   "brand": "Mitsubishi",
+   "model": "Eclipse Cross",
+   "overrides": {}
+  },
+  {
+   "id": "mitsubishi_outlander",
+   "brand": "Mitsubishi",
+   "model": "Outlander",
+   "overrides": {}
+  },
+  {
+   "id": "mitsubishi_outlander_phev",
+   "brand": "Mitsubishi",
+   "model": "Outlander PHEV",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
   },
   {
    "id": "mitsubishi_pajero",
@@ -521,30 +695,193 @@
    }
   },
   {
+   "id": "mitsubishi_pajero_sport",
+   "brand": "Mitsubishi",
+   "model": "Pajero Sport",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_juke",
+   "brand": "Nissan",
+   "model": "Juke",
+   "overrides": {}
+  },
+  {
+   "id": "nissan_kicks_kicks_e_power",
+   "brand": "Nissan",
+   "model": "Kicks / Kicks e-Power",
+   "overrides": {}
+  },
+  {
+   "id": "nissan_patrol",
+   "brand": "Nissan",
+   "model": "Patrol",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_qashqai",
+   "brand": "Nissan",
+   "model": "Qashqai",
+   "overrides": {}
+  },
+  {
    "id": "nissan_xtrail_suv",
    "brand": "Nissan",
    "model": "X-Trail"
   },
   {
-   "id": "honda_crv",
-   "brand": "Honda",
-   "model": "CR-V"
+   "id": "proton_x50",
+   "brand": "Proton",
+   "model": "X50",
+   "overrides": {}
   },
   {
-   "id": "hyundai_tucson",
-   "brand": "Hyundai",
-   "model": "Tucson"
+   "id": "proton_x70",
+   "brand": "Proton",
+   "model": "X70",
+   "overrides": {}
   },
   {
-   "id": "mahindra_scorpio",
-   "brand": "Mahindra",
-   "model": "Scorpio",
-   "energyType": "DIESEL",
+   "id": "range_rover_evoque_sport",
+   "brand": "Range Rover",
+   "model": "Evoque / Sport",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "subaru_forester",
+   "brand": "Subaru",
+   "model": "Forester",
+   "overrides": {}
+  },
+  {
+   "id": "subaru_xv_crosstrek",
+   "brand": "Subaru",
+   "model": "XV / Crosstrek",
+   "overrides": {}
+  },
+  {
+   "id": "suzuki_brezza",
+   "brand": "Suzuki",
+   "model": "Brezza",
+   "overrides": {}
+  },
+  {
+   "id": "suzuki_jimny",
+   "brand": "Suzuki",
+   "model": "Jimny",
+   "overrides": {}
+  },
+  {
+   "id": "suzuki_vitara_grand_vitara",
+   "brand": "Suzuki",
+   "model": "Vitara / Grand Vitara",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_c_hr",
+   "brand": "Toyota",
+   "model": "C-HR",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_corolla_cross",
+   "brand": "Toyota",
+   "model": "Corolla Cross",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_corolla_cross_hybrid",
+   "brand": "Toyota",
+   "model": "Corolla Cross Hybrid",
    "overrides": {
     "engine_oil": {
      "intervalKm": 7500
     }
    }
+  },
+  {
+   "id": "toyota_fortuner",
+   "brand": "Toyota",
+   "model": "Fortuner",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_harrier",
+   "brand": "Toyota",
+   "model": "Harrier"
+  },
+  {
+   "id": "toyota_harrier_hybrid",
+   "brand": "Toyota",
+   "model": "Harrier Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "toyota_kluger",
+   "brand": "Toyota",
+   "model": "Kluger",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_land_cruiser_v8_300",
+   "brand": "Toyota",
+   "model": "Land Cruiser (V8 / 300)",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_prado",
+   "brand": "Toyota",
+   "model": "Land Cruiser Prado",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_rav4",
+   "brand": "Toyota",
+   "model": "RAV4"
+  },
+  {
+   "id": "toyota_rush",
+   "brand": "Toyota",
+   "model": "Rush",
+   "overrides": {}
+  },
+  {
+   "id": "toyota_yaris_cross",
+   "brand": "Toyota",
+   "model": "Yaris Cross",
+   "overrides": {}
   }
  ]
 }

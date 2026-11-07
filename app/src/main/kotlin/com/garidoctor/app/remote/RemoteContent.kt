@@ -12,6 +12,9 @@ import com.google.firebase.remoteconfig.remoteConfigSettings
  *
  * Keys:
  *  - template_<id>      full VehicleTemplate JSON (applied only if its version is newer and it validates)
+ *  - models_<id>        JSON array of ModelPreset: adds/updates models for one vehicle type without
+ *                       an app update, e.g. models_car = [{"id":"toyota_corolla_cross_2026","brand":"Toyota",
+ *                       "model":"Corolla Cross (2026)","overrides":{"engine_oil":{"intervalKm":5000}}}]
  *  - symptoms_<id>      SymptomTree JSON
  *  - garages            garages.json format (replaces the bundled sample list)
  *  - sponsor_<CATEGORY> {"brand":"...","text":{"en":"...","bn":"..."}} sponsored tip per part category
@@ -38,11 +41,16 @@ class RemoteContent(private val context: Context) {
         rc = config
         config.fetchAndActivate().addOnCompleteListener {
             onTemplates { registry ->
-                config.all.forEach { (key, value) ->
+                // Whole templates first, so models_<id> merges into the newest template.
+                val all = config.all
+                all.forEach { (key, value) ->
                     when {
                         key.startsWith("template_") -> registry.applyRemoteTemplate(value.asString()).forEach { Log.w(TAG, "rejected $key: $it") }
                         key.startsWith("symptoms_") -> if (!registry.applyRemoteTree(value.asString())) Log.w(TAG, "rejected $key")
                     }
+                }
+                all.forEach { (key, value) ->
+                    if (key.startsWith("models_")) registry.applyRemoteModels(key.removePrefix("models_"), value.asString()).forEach { Log.w(TAG, "rejected $key: $it") }
                 }
             }
         }

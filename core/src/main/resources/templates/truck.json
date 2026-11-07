@@ -464,9 +464,10 @@
  "fleetFriendly": true,
  "models": [
   {
-   "id": "tata_lpt_1613",
-   "brand": "Tata",
-   "model": "LPT 1613"
+   "id": "ashok_leyland_1618",
+   "brand": "Ashok Leyland",
+   "model": "1618",
+   "overrides": {}
   },
   {
    "id": "ashok_leyland_1616",
@@ -474,14 +475,61 @@
    "model": "Ecomet 1616"
   },
   {
-   "id": "hino_ranger",
-   "brand": "Hino",
-   "model": "Ranger / FM"
+   "id": "eicher_pro_1049",
+   "brand": "Eicher",
+   "model": "Pro 1049",
+   "overrides": {}
   },
   {
    "id": "eicher_pro",
    "brand": "Eicher",
    "model": "Pro 3015"
+  },
+  {
+   "id": "hino_300_series",
+   "brand": "Hino",
+   "model": "300 series",
+   "overrides": {}
+  },
+  {
+   "id": "hino_ranger",
+   "brand": "Hino",
+   "model": "Ranger / FM"
+  },
+  {
+   "id": "isuzu_npr_nqr",
+   "brand": "Isuzu",
+   "model": "NPR / NQR",
+   "overrides": {}
+  },
+  {
+   "id": "mahindra_furio",
+   "brand": "Mahindra",
+   "model": "Furio",
+   "overrides": {}
+  },
+  {
+   "id": "mitsubishi_fuso_canter",
+   "brand": "Mitsubishi",
+   "model": "Fuso Canter",
+   "overrides": {}
+  },
+  {
+   "id": "tata_lpt_1109",
+   "brand": "Tata",
+   "model": "LPT 1109",
+   "overrides": {}
+  },
+  {
+   "id": "tata_lpt_1613",
+   "brand": "Tata",
+   "model": "LPT 1613"
+  },
+  {
+   "id": "tata_lpt_2518",
+   "brand": "Tata",
+   "model": "LPT 2518",
+   "overrides": {}
   }
  ]
 }

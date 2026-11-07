@@ -1,6 +1,7 @@
 package com.garidoctor.core.template
 
 import com.garidoctor.core.symptom.SymptomTree
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /** Validation problem found in a template. Templates that fail validation are rejected. */
@@ -32,6 +33,29 @@ class TemplateRegistry private constructor(
         return emptyList()
     }
 
+    /**
+     * Add or update model presets for one vehicle type from a JSON array of [ModelPreset]
+     * (Remote Config key `models_<templateId>`), so new models ship without an app update.
+     * Presets with an existing id replace it; new ids are appended. All-or-nothing: if any entry
+     * is invalid nothing changes. Returns issues; empty means accepted.
+     */
+    fun applyRemoteModels(templateId: String, jsonText: String): List<TemplateIssue> {
+        val t = templates[templateId] ?: return listOf(TemplateIssue(templateId, "unknown template"))
+        val incoming = try { json.decodeFromString(ListSerializer(ModelPreset.serializer()), jsonText) } catch (e: Exception) {
+            return listOf(TemplateIssue(templateId, "parse error: ${e.message}"))
+        }
+        val blank = incoming.filter { it.id.isBlank() || it.brand.isBlank() || it.model.isBlank() }
+        if (blank.isNotEmpty()) return listOf(TemplateIssue(templateId, "model with blank id, brand or model"))
+        val byId = LinkedHashMap<String, ModelPreset>()
+        t.models.forEach { byId[it.id] = it }
+        incoming.forEach { byId[it.id] = it }
+        val merged = t.copy(models = byId.values.sortedWith(compareBy({ it.brand.lowercase() }, { it.model.lowercase() })))
+        val issues = validate(merged)
+        if (issues.isNotEmpty()) return issues
+        templates[templateId] = merged
+        return emptyList()
+    }
+
     fun applyRemoteTree(jsonText: String): Boolean = try {
         val tree = json.decodeFromString(SymptomTree.serializer(), jsonText)
         if (tree.validate().isEmpty()) { trees[tree.id] = tree; true } else false
@@ -53,6 +77,8 @@ class TemplateRegistry private constructor(
                 if (p.intervalKm == null && p.intervalMonths == null) out += TemplateIssue(t.id, "part ${p.id} has no interval")
                 if (p.checkId != null && t.checks.none { it.id == p.checkId }) out += TemplateIssue(t.id, "part ${p.id} references missing check ${p.checkId}")
             }
+            val modelIds = t.models.map { it.id }
+            if (modelIds.size != modelIds.toSet().size) out += TemplateIssue(t.id, "duplicate model ids")
             t.models.forEach { m -> m.overrides.keys.filter { it !in ids }.forEach { out += TemplateIssue(t.id, "model ${m.id} overrides unknown part $it") } }
             return out
         }

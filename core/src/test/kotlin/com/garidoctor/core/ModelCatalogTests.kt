@@ -1,0 +1,65 @@
+package com.garidoctor.core
+
+import com.garidoctor.core.template.TemplateRegistry
+import kotlin.test.*
+
+/** Model presets: bundled catalogue sanity, remote additions without an app update, and matching typed-in models. */
+class ModelCatalogTests {
+    private fun registry() = TemplateRegistry.fromClasspath()
+
+    @Test fun bundledCatalogueCoversTheBangladeshMarket() {
+        val r = registry()
+        assertTrue(r.template("car")!!.models.size >= 70)
+        assertTrue(r.template("motorcycle")!!.models.size >= 60)
+        assertTrue(r.template("suv")!!.models.size >= 50)
+    }
+
+    @Test fun bundledModelIdsAreUniqueAndOriginalIdsStillExist() {
+        val r = registry()
+        r.all.forEach { t ->
+            val ids = t.models.map { it.id }
+            assertEquals(ids.size, ids.toSet().size, "duplicate model ids in ${t.id}")
+        }
+        // Saved vehicles reference these ids; they must never be renamed.
+        listOf("toyota_axio", "toyota_avanza", "toyota_avanza_2012", "toyota_axio_cng").forEach { assertNotNull(r.template("car")!!.model(it), it) }
+        assertNotNull(r.template("motorcycle")!!.model("bajaj_pulsar_150"))
+    }
+
+    @Test fun validateRejectsDuplicateModelIds() {
+        val t = registry().template("car")!!
+        val dup = t.copy(models = t.models + t.models.first())
+        assertTrue(TemplateRegistry.validate(dup).any { "duplicate model" in it.message })
+    }
+
+    @Test fun remoteModelsAreAddedAndExistingOnesUpdated() {
+        val r = registry()
+        val before = r.template("car")!!.models.size
+        val issues = r.applyRemoteModels("car", """[
+            {"id":"toyota_corolla_2030","brand":"Toyota","model":"Corolla (2030)","overrides":{"engine_oil":{"intervalKm":10000}}},
+            {"id":"toyota_axio","brand":"Toyota","model":"Corolla Axio","overrides":{"engine_oil":{"intervalKm":6000}}}
+        ]""")
+        assertEquals(emptyList(), issues)
+        val car = r.template("car")!!
+        assertEquals(before + 1, car.models.size)
+        assertEquals(10000, car.effectivePart("engine_oil", "toyota_corolla_2030")!!.intervalKm)
+        assertEquals(6000, car.effectivePart("engine_oil", "toyota_axio")!!.intervalKm)
+    }
+
+    @Test fun badRemoteModelsAreRejectedAndLeaveTheCatalogueUntouched() {
+        val r = registry()
+        val before = r.template("car")!!.models
+        assertTrue(r.applyRemoteModels("car", "not json").isNotEmpty())
+        assertTrue(r.applyRemoteModels("car", """[{"id":"x","brand":"B","model":"M","overrides":{"no_such_part":{"intervalKm":1}}}]""").isNotEmpty())
+        assertTrue(r.applyRemoteModels("car", """[{"id":"","brand":"B","model":"M"}]""").isNotEmpty())
+        assertTrue(r.applyRemoteModels("no_such_type", "[]").isNotEmpty())
+        assertEquals(before, r.template("car")!!.models)
+    }
+
+    @Test fun typedInModelMatchesAPresetIgnoringCaseSpacingAndPunctuation() {
+        val car = registry().template("car")!!
+        assertEquals("toyota_axio", car.findModel("toyota", "corolla  axio")?.id)
+        assertEquals("toyota_axio", car.findModel(" TOYOTA ", "Corolla-Axio")?.id)
+        assertNull(car.findModel("Toyota", "Imaginary 9000"))
+        assertNull(car.findModel(null, "Axio"))
+    }
+}

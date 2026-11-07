@@ -384,11 +384,6 @@
  "fleetFriendly": true,
  "models": [
   {
-   "id": "bajaj_re_4s",
-   "brand": "Bajaj",
-   "model": "RE 4S"
-  },
-  {
    "id": "bajaj_re_2s",
    "brand": "Bajaj",
    "model": "RE 2-stroke (old)",
@@ -397,6 +392,17 @@
      "intervalKm": 1000
     }
    }
+  },
+  {
+   "id": "bajaj_re_4s",
+   "brand": "Bajaj",
+   "model": "RE 4S"
+  },
+  {
+   "id": "piaggio_ape_city",
+   "brand": "Piaggio",
+   "model": "Ape City",
+   "overrides": {}
   },
   {
    "id": "tvs_king",

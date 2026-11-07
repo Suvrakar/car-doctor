@@ -481,22 +481,22 @@
  "fleetFriendly": true,
  "models": [
   {
-   "id": "bajaj_pulsar_150",
+   "id": "bajaj_avenger_street_160",
    "brand": "Bajaj",
-   "model": "Pulsar 150",
+   "model": "Avenger Street 160",
    "overrides": {
     "engine_oil": {
-     "intervalKm": 1500
+     "intervalKm": 2000
     }
    }
   },
   {
-   "id": "bajaj_pulsar_n160",
+   "id": "bajaj_ct_100",
    "brand": "Bajaj",
-   "model": "Pulsar N160",
+   "model": "CT 100",
    "overrides": {
     "engine_oil": {
-     "intervalKm": 2000
+     "intervalKm": 1500
     }
    }
   },
@@ -521,9 +521,79 @@
    }
   },
   {
-   "id": "hero_splendor_plus",
-   "brand": "Hero",
-   "model": "Splendor+",
+   "id": "bajaj_platina_110",
+   "brand": "Bajaj",
+   "model": "Platina 110",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "bajaj_pulsar_150",
+   "brand": "Bajaj",
+   "model": "Pulsar 150",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "bajaj_pulsar_220f",
+   "brand": "Bajaj",
+   "model": "Pulsar 220F",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "bajaj_pulsar_n160",
+   "brand": "Bajaj",
+   "model": "Pulsar N160",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "bajaj_pulsar_n250",
+   "brand": "Bajaj",
+   "model": "Pulsar N250",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "bajaj_pulsar_ns160",
+   "brand": "Bajaj",
+   "model": "Pulsar NS160",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "bajaj_pulsar_ns200",
+   "brand": "Bajaj",
+   "model": "Pulsar NS200",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "gpx_demon_gr165r",
+   "brand": "GPX",
+   "model": "Demon GR165R",
    "overrides": {
     "engine_oil": {
      "intervalKm": 1500
@@ -537,6 +607,376 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "hero_hf_deluxe",
+   "brand": "Hero",
+   "model": "HF Deluxe",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "hero_hunk_150r",
+   "brand": "Hero",
+   "model": "Hunk 150R",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "hero_ignitor_125",
+   "brand": "Hero",
+   "model": "Ignitor 125",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "hero_passion_pro",
+   "brand": "Hero",
+   "model": "Passion Pro",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "hero_splendor_plus",
+   "brand": "Hero",
+   "model": "Splendor+",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "hero_thriller_160r",
+   "brand": "Hero",
+   "model": "Thriller 160R",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "hero_xtreme_160r",
+   "brand": "Hero",
+   "model": "Xtreme 160R",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "honda_hornet_2",
+   "brand": "Honda",
+   "model": "CB Hornet 2.0",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "honda_cb_shine",
+   "brand": "Honda",
+   "model": "CB Shine",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "honda_cb_shine_sp",
+   "brand": "Honda",
+   "model": "CB Shine SP",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "honda_cbr_150r",
+   "brand": "Honda",
+   "model": "CBR 150R",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "honda_dream_neo",
+   "brand": "Honda",
+   "model": "Dream Neo",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "honda_livo",
+   "brand": "Honda",
+   "model": "Livo",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "honda_sp_125",
+   "brand": "Honda",
+   "model": "SP 125",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "honda_x_blade",
+   "brand": "Honda",
+   "model": "X-Blade",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "keeway_rks_150",
+   "brand": "Keeway",
+   "model": "RKS 150",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "ktm_duke_125",
+   "brand": "KTM",
+   "model": "Duke 125",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "ktm_duke_390",
+   "brand": "KTM",
+   "model": "Duke 390",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "ktm_rc_125",
+   "brand": "KTM",
+   "model": "RC 125",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "lifan_kpr_165",
+   "brand": "Lifan",
+   "model": "KPR 165",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "lifan_kpt_150",
+   "brand": "Lifan",
+   "model": "KPT 150",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "royal_enfield_classic_350",
+   "brand": "Royal Enfield",
+   "model": "Classic 350",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "royal_enfield_himalayan",
+   "brand": "Royal Enfield",
+   "model": "Himalayan",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "royal_enfield_hunter_350",
+   "brand": "Royal Enfield",
+   "model": "Hunter 350",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "royal_enfield_meteor_350",
+   "brand": "Royal Enfield",
+   "model": "Meteor 350",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "runner_ad80",
+   "brand": "Runner",
+   "model": "AD80",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1000
+    }
+   }
+  },
+  {
+   "id": "runner_bullet",
+   "brand": "Runner",
+   "model": "Bullet 100",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1000
+    }
+   }
+  },
+  {
+   "id": "runner_knight_rider",
+   "brand": "Runner",
+   "model": "Knight Rider",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1000
+    }
+   }
+  },
+  {
+   "id": "suzuki_gixxer",
+   "brand": "Suzuki",
+   "model": "Gixxer",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "suzuki_gixxer_250_sf_250",
+   "brand": "Suzuki",
+   "model": "Gixxer 250 / SF 250",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "suzuki_gixxer_sf",
+   "brand": "Suzuki",
+   "model": "Gixxer SF",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "suzuki_gsx_r150",
+   "brand": "Suzuki",
+   "model": "GSX-R150",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "suzuki_hayate",
+   "brand": "Suzuki",
+   "model": "Hayate",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "suzuki_intruder_150",
+   "brand": "Suzuki",
+   "model": "Intruder 150",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "tvs_apache_rr_310",
+   "brand": "TVS",
+   "model": "Apache RR 310",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "tvs_apache_rtr_150",
+   "brand": "TVS",
+   "model": "Apache RTR 150",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "tvs_apache_rtr_160_2v",
+   "brand": "TVS",
+   "model": "Apache RTR 160 2V",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
     }
    }
   },
@@ -561,9 +1001,9 @@
    }
   },
   {
-   "id": "honda_cb_shine",
-   "brand": "Honda",
-   "model": "CB Shine",
+   "id": "tvs_raider_125",
+   "brand": "TVS",
+   "model": "Raider 125",
    "overrides": {
     "engine_oil": {
      "intervalKm": 1500
@@ -571,9 +1011,9 @@
    }
   },
   {
-   "id": "honda_livo",
-   "brand": "Honda",
-   "model": "Livo",
+   "id": "tvs_sport",
+   "brand": "TVS",
+   "model": "Sport",
    "overrides": {
     "engine_oil": {
      "intervalKm": 1500
@@ -581,9 +1021,39 @@
    }
   },
   {
-   "id": "honda_hornet_2",
-   "brand": "Honda",
-   "model": "CB Hornet 2.0",
+   "id": "tvs_stryker_125",
+   "brand": "TVS",
+   "model": "Stryker 125",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "yamaha_fazer_fi_v2",
+   "brand": "Yamaha",
+   "model": "Fazer FI V2",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "yamaha_fz_x",
+   "brand": "Yamaha",
+   "model": "FZ-X",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "yamaha_fzs_fi_v2",
+   "brand": "Yamaha",
+   "model": "FZS-FI V2",
    "overrides": {
     "engine_oil": {
      "intervalKm": 2000
@@ -604,6 +1074,26 @@
    }
   },
   {
+   "id": "yamaha_mt_15",
+   "brand": "Yamaha",
+   "model": "MT-15",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "yamaha_r15_v3",
+   "brand": "Yamaha",
+   "model": "R15 V3",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 2000
+    }
+   }
+  },
+  {
    "id": "yamaha_r15_v4",
    "brand": "Yamaha",
    "model": "R15 V4",
@@ -617,32 +1107,12 @@
    }
   },
   {
-   "id": "suzuki_gixxer",
-   "brand": "Suzuki",
-   "model": "Gixxer",
+   "id": "yamaha_saluto_125",
+   "brand": "Yamaha",
+   "model": "Saluto 125",
    "overrides": {
     "engine_oil": {
-     "intervalKm": 2000
-    }
-   }
-  },
-  {
-   "id": "runner_bullet",
-   "brand": "Runner",
-   "model": "Bullet 100",
-   "overrides": {
-    "engine_oil": {
-     "intervalKm": 1000
-    }
-   }
-  },
-  {
-   "id": "royal_enfield_classic_350",
-   "brand": "Royal Enfield",
-   "model": "Classic 350",
-   "overrides": {
-    "engine_oil": {
-     "intervalKm": 3000
+     "intervalKm": 1500
     }
    }
   }
