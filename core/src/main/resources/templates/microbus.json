@@ -19,7 +19,14 @@
    "intervalMonths": 6,
    "checkId": "oil_level",
    "costMinBdt": 3500,
-   "costMaxBdt": 7500
+   "costMaxBdt": 7500,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "air_filter",
@@ -32,7 +39,14 @@
    "intervalKm": 15000,
    "intervalMonths": 12,
    "costMinBdt": 600,
-   "costMaxBdt": 1800
+   "costMaxBdt": 1800,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "ac_filter",
@@ -58,7 +72,14 @@
    "intervalKm": 40000,
    "intervalMonths": 36,
    "costMinBdt": 1200,
-   "costMaxBdt": 3500
+   "costMaxBdt": 3500,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "spark_plugs",
@@ -71,7 +92,13 @@
    "intervalKm": 40000,
    "intervalMonths": 36,
    "costMinBdt": 2000,
-   "costMaxBdt": 8000
+   "costMaxBdt": 8000,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "brake_pads",
@@ -165,7 +192,14 @@
    "intervalKm": 40000,
    "intervalMonths": 48,
    "costMinBdt": 4000,
-   "costMaxBdt": 12000
+   "costMaxBdt": 12000,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "ac_service",
@@ -202,7 +236,11 @@
    "intervalKm": 10000,
    "intervalMonths": 6,
    "costMinBdt": 500,
-   "costMaxBdt": 1500
+   "costMaxBdt": 1500,
+   "energies": [
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "cng_filter",
@@ -215,7 +253,11 @@
    "intervalKm": 10000,
    "intervalMonths": 12,
    "costMinBdt": 300,
-   "costMaxBdt": 900
+   "costMaxBdt": 900,
+   "energies": [
+    "CNG",
+    "PETROL_CNG"
+   ]
   }
  ],
  "documents": [
@@ -516,6 +558,104 @@
  "fleetFriendly": true,
  "models": [
   {
+   "id": "byd_denza_d9_plug_in_hybrid",
+   "brand": "BYD",
+   "model": "Denza D9 (plug-in hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "byd_m6",
+   "brand": "BYD",
+   "model": "M6",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "changan_hunter_star",
+   "brand": "Changan",
+   "model": "Hunter / Star",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "chevrolet_express",
+   "brand": "Chevrolet",
+   "model": "Express",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "daihatsu_hijet",
+   "brand": "Daihatsu",
+   "model": "Hijet",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "daihatsu_xenia",
+   "brand": "Daihatsu",
+   "model": "Xenia",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "dfsk_c35_k01",
+   "brand": "DFSK",
+   "model": "C35 / K01",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "ford_transit",
+   "brand": "Ford",
+   "model": "Transit",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "foton_view_toano",
+   "brand": "Foton",
+   "model": "View / Toano",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "honda_mobilio_br_v",
+   "brand": "Honda",
+   "model": "Mobilio / BR-V",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "honda_odyssey",
    "brand": "Honda",
    "model": "Odyssey",
@@ -528,10 +668,93 @@
    "overrides": {}
   },
   {
+   "id": "hyundai_h_1_starex",
+   "brand": "Hyundai",
+   "model": "H-1 / Starex",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "hyundai_staria",
+   "brand": "Hyundai",
+   "model": "Staria",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "jac_sunray",
+   "brand": "JAC",
+   "model": "Sunray",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "kia_carens",
+   "brand": "Kia",
+   "model": "Carens",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "kia_carnival",
+   "brand": "Kia",
+   "model": "Carnival",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "maxus_g10",
+   "brand": "Maxus",
+   "model": "G10",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "mazda_bongo",
    "brand": "Mazda",
    "model": "Bongo",
    "overrides": {}
+  },
+  {
+   "id": "mercedes_benz_sprinter",
+   "brand": "Mercedes-Benz",
+   "model": "Sprinter",
+   "energyType": "DIESEL",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "mercedes_benz_v_class_vito",
+   "brand": "Mercedes-Benz",
+   "model": "V-Class / Vito",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
   },
   {
    "id": "mitsubishi_delica",
@@ -573,6 +796,26 @@
    "overrides": {}
   },
   {
+   "id": "suzuki_apv",
+   "brand": "Suzuki",
+   "model": "APV",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_every",
+   "brand": "Suzuki",
+   "model": "Every",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "toyota_alphard_vellfire",
    "brand": "Toyota",
    "model": "Alphard / Vellfire",
@@ -583,6 +826,16 @@
    "brand": "Toyota",
    "model": "Esquire",
    "overrides": {}
+  },
+  {
+   "id": "toyota_granvia",
+   "brand": "Toyota",
+   "model": "Granvia",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
   },
   {
    "id": "toyota_hiace",
@@ -617,6 +870,16 @@
    }
   },
   {
+   "id": "toyota_innova",
+   "brand": "Toyota",
+   "model": "Innova",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "toyota_noah",
    "brand": "Toyota",
    "model": "Noah"
@@ -625,6 +888,16 @@
    "id": "toyota_noah_voxy_hybrid",
    "brand": "Toyota",
    "model": "Noah / Voxy Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "toyota_sienna_hybrid",
+   "brand": "Toyota",
+   "model": "Sienna (hybrid)",
    "overrides": {
     "engine_oil": {
      "intervalKm": 7500
@@ -642,6 +915,33 @@
    "brand": "Toyota",
    "model": "Voxy",
    "overrides": {}
+  },
+  {
+   "id": "volkswagen_id_buzz",
+   "brand": "Volkswagen",
+   "model": "ID. Buzz",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "volkswagen_transporter_caravelle",
+   "brand": "Volkswagen",
+   "model": "Transporter / Caravelle",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "wuling_hongguang_s",
+   "brand": "Wuling",
+   "model": "Hongguang S",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
   }
  ]
 }

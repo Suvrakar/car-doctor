@@ -75,6 +75,7 @@ class TemplateRegistry private constructor(
             t.parts.forEach { p ->
                 if (p.weight !in 1..40) out += TemplateIssue(t.id, "part ${p.id} weight ${p.weight} out of 1..40")
                 if (p.intervalKm == null && p.intervalMonths == null) out += TemplateIssue(t.id, "part ${p.id} has no interval")
+                if (p.energies != null && p.energies.isEmpty()) out += TemplateIssue(t.id, "part ${p.id} has an empty energies list")
                 if (p.checkId != null && t.checks.none { it.id == p.checkId }) out += TemplateIssue(t.id, "part ${p.id} references missing check ${p.checkId}")
             }
             val modelIds = t.models.map { it.id }

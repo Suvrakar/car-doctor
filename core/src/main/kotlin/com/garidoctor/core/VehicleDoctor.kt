@@ -44,7 +44,7 @@ data class Checkup(val parts: List<PartStatus>, val fuel: FuelStats, val health:
 object VehicleDoctor {
     fun checkup(t: VehicleTemplate, r: VehicleRecords, today: Long): Checkup {
         val parts = MaintenanceScheduler.statuses(
-            t.effectiveParts(r.vehicle.modelPresetId, r.intervalOverrides), r.services, r.vehicle.odometerKm, today, r.baselineKm, r.vehicle.createdAtEpochDay,
+            t.effectiveParts(r.vehicle.modelPresetId, r.intervalOverrides, r.vehicle.energyType), r.services, r.vehicle.odometerKm, today, r.baselineKm, r.vehicle.createdAtEpochDay,
         )
         val fuel = FuelAnalyzer.stats(r.fuel, EfficiencyUnit.of(r.vehicle.energyType), today)
         val health = HealthScoreEngine.compute(

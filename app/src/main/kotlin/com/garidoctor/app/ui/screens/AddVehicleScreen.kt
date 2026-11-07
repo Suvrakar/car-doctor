@@ -125,7 +125,9 @@ private fun ModelStep(tpl: VehicleTemplate, selected: String?, onOther: (String)
                 GroupCard {
                     models.forEachIndexed { i, m ->
                         if (i > 0) RowDivider()
-                        ActionRow(vehicleIcon(tpl.id), "${m.brand} ${m.model}", m.overrides["engine_oil"]?.intervalKm?.let { t("Oil every ${"%,d".format(it)} km", "প্রতি ${n(it)} কিমিতে তেল বদল") },
+                        ActionRow(vehicleIcon(tpl.id), "${m.brand} ${m.model}",
+                            if (m.energyType == EnergyType.ELECTRIC_LITHIUM || m.energyType == EnergyType.ELECTRIC_LEAD_ACID) t("Electric", "ইলেকট্রিক")
+                            else m.overrides["engine_oil"]?.intervalKm?.let { t("Oil every ${"%,d".format(it)} km", "প্রতি ${n(it)} কিমিতে তেল বদল") },
                             trailing = { if (m.id == selected) Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }, onClick = { onPick(m.id) })
                     }
                     if (models.isNotEmpty()) RowDivider()

@@ -26,6 +26,8 @@ data class PartTemplate(
     /** Rough service cost in BDT shown next to reminders. */
     val costMinBdt: Int? = null,
     val costMaxBdt: Int? = null,
+    /** Energy types this part exists on (engine oil: not on EVs; CNG kit: only CNG). Null = all. */
+    val energies: List<EnergyType>? = null,
 )
 
 /** Per-model override of a part's interval (e.g. Yamaha FZ oil every 2,000 km). */
@@ -100,6 +102,7 @@ data class VehicleTemplate(
         return p
     }
 
-    fun effectiveParts(modelId: String?, user: Map<String, IntervalOverride> = emptyMap()): List<PartTemplate> =
-        parts.map { effectivePart(it.id, modelId, user)!! }
+    /** Parts that apply to this vehicle ([energy] filters out e.g. engine oil on an EV), with effective intervals. */
+    fun effectiveParts(modelId: String?, user: Map<String, IntervalOverride> = emptyMap(), energy: EnergyType? = null): List<PartTemplate> =
+        parts.filter { energy == null || it.energies == null || energy in it.energies }.map { effectivePart(it.id, modelId, user)!! }
 }

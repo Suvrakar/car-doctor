@@ -471,6 +471,60 @@
    "overrides": {}
   },
   {
+   "id": "byd_shark_plug_in_hybrid",
+   "brand": "BYD",
+   "model": "Shark (plug-in hybrid)",
+   "overrides": {}
+  },
+  {
+   "id": "changan_hunter_kaicene",
+   "brand": "Changan",
+   "model": "Hunter / Kaicene",
+   "overrides": {}
+  },
+  {
+   "id": "chevrolet_colorado",
+   "brand": "Chevrolet",
+   "model": "Colorado",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "chevrolet_silverado",
+   "brand": "Chevrolet",
+   "model": "Silverado",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "daihatsu_gran_max",
+   "brand": "Daihatsu",
+   "model": "Gran Max",
+   "overrides": {}
+  },
+  {
+   "id": "dfsk_k_series_mini_truck",
+   "brand": "DFSK",
+   "model": "K-series mini truck",
+   "overrides": {}
+  },
+  {
+   "id": "ford_f_150",
+   "brand": "Ford",
+   "model": "F-150",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
    "id": "ford_ranger",
    "brand": "Ford",
    "model": "Ranger",
@@ -481,9 +535,61 @@
    }
   },
   {
+   "id": "foton_tunland",
+   "brand": "Foton",
+   "model": "Tunland",
+   "overrides": {}
+  },
+  {
+   "id": "gmc_sierra_canyon",
+   "brand": "GMC",
+   "model": "Sierra / Canyon",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "gwm_poer_cannon",
+   "brand": "GWM",
+   "model": "Poer / Cannon",
+   "overrides": {}
+  },
+  {
+   "id": "hyundai_porter",
+   "brand": "Hyundai",
+   "model": "Porter",
+   "overrides": {}
+  },
+  {
    "id": "isuzu_dmax",
    "brand": "Isuzu",
    "model": "D-Max"
+  },
+  {
+   "id": "isuzu_n_series_traga",
+   "brand": "Isuzu",
+   "model": "N-Series Traga",
+   "overrides": {}
+  },
+  {
+   "id": "jac_t6_t8",
+   "brand": "JAC",
+   "model": "T6 / T8",
+   "overrides": {}
+  },
+  {
+   "id": "kgm_ssangyong_musso",
+   "brand": "KGM / SsangYong",
+   "model": "Musso",
+   "overrides": {}
+  },
+  {
+   "id": "kia_k2700_bongo",
+   "brand": "Kia",
+   "model": "K2700 / Bongo",
+   "overrides": {}
   },
   {
    "id": "mahindra_bolero_pickup",
@@ -501,6 +607,28 @@
    "brand": "Mahindra",
    "model": "Maxx Pik-Up",
    "overrides": {}
+  },
+  {
+   "id": "mahindra_scorpio_n_pik_up",
+   "brand": "Mahindra",
+   "model": "Scorpio-N Pik-Up",
+   "overrides": {}
+  },
+  {
+   "id": "maxus_t60_t90",
+   "brand": "Maxus",
+   "model": "T60 / T90",
+   "overrides": {}
+  },
+  {
+   "id": "mercedes_benz_x_class",
+   "brand": "Mercedes-Benz",
+   "model": "X-Class",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
   },
   {
    "id": "mitsubishi_l200_triton",
@@ -521,6 +649,22 @@
      "intervalKm": 5000
     }
    }
+  },
+  {
+   "id": "ram_1500",
+   "brand": "RAM",
+   "model": "1500",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "suzuki_carry",
+   "brand": "Suzuki",
+   "model": "Carry",
+   "overrides": {}
   },
   {
    "id": "tata_ace",
@@ -550,12 +694,34 @@
    "model": "Hilux"
   },
   {
+   "id": "toyota_hilux_champ",
+   "brand": "Toyota",
+   "model": "Hilux Champ",
+   "overrides": {}
+  },
+  {
    "id": "toyota_hilux_revo",
    "brand": "Toyota",
    "model": "Hilux Revo",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_tundra",
+   "brand": "Toyota",
+   "model": "Tundra",
+   "overrides": {}
+  },
+  {
+   "id": "volkswagen_amarok",
+   "brand": "Volkswagen",
+   "model": "Amarok",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
     }
    }
   }

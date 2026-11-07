@@ -19,7 +19,14 @@
    "intervalMonths": 6,
    "checkId": "oil_level",
    "costMinBdt": 3500,
-   "costMaxBdt": 7500
+   "costMaxBdt": 7500,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "air_filter",
@@ -32,7 +39,14 @@
    "intervalKm": 15000,
    "intervalMonths": 12,
    "costMinBdt": 600,
-   "costMaxBdt": 1800
+   "costMaxBdt": 1800,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "ac_filter",
@@ -58,7 +72,14 @@
    "intervalKm": 40000,
    "intervalMonths": 36,
    "costMinBdt": 1200,
-   "costMaxBdt": 3500
+   "costMaxBdt": 3500,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "spark_plugs",
@@ -71,7 +92,13 @@
    "intervalKm": 40000,
    "intervalMonths": 36,
    "costMinBdt": 2000,
-   "costMaxBdt": 8000
+   "costMaxBdt": 8000,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "brake_pads",
@@ -165,7 +192,14 @@
    "intervalKm": 40000,
    "intervalMonths": 48,
    "costMinBdt": 4000,
-   "costMaxBdt": 12000
+   "costMaxBdt": 12000,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "ac_service",
@@ -202,7 +236,11 @@
    "intervalKm": 10000,
    "intervalMonths": 6,
    "costMinBdt": 500,
-   "costMaxBdt": 1500
+   "costMaxBdt": 1500,
+   "energies": [
+    "CNG",
+    "PETROL_CNG"
+   ]
   },
   {
    "id": "cng_filter",
@@ -215,7 +253,11 @@
    "intervalKm": 10000,
    "intervalMonths": 12,
    "costMinBdt": 300,
-   "costMaxBdt": 900
+   "costMaxBdt": 900,
+   "energies": [
+    "CNG",
+    "PETROL_CNG"
+   ]
   }
  ],
  "documents": [
@@ -514,9 +556,76 @@
  "supportsObd": true,
  "models": [
   {
+   "id": "audi_a3",
+   "brand": "Audi",
+   "model": "A3",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
    "id": "audi_a4",
    "brand": "Audi",
    "model": "A4",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "audi_a5",
+   "brand": "Audi",
+   "model": "A5",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "audi_a6",
+   "brand": "Audi",
+   "model": "A6",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "audi_a8",
+   "brand": "Audi",
+   "model": "A8",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "audi_e_tron_gt",
+   "brand": "Audi",
+   "model": "e-tron GT",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "bmw_1_series",
+   "brand": "BMW",
+   "model": "1 Series",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "bmw_2_series_gran_coup",
+   "brand": "BMW",
+   "model": "2 Series Gran Coupé",
    "overrides": {
     "engine_oil": {
      "intervalKm": 10000
@@ -534,6 +643,26 @@
    }
   },
   {
+   "id": "bmw_330e_plug_in_hybrid",
+   "brand": "BMW",
+   "model": "330e (plug-in hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "bmw_4_series",
+   "brand": "BMW",
+   "model": "4 Series",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
    "id": "bmw_5_series",
    "brand": "BMW",
    "model": "5 Series",
@@ -544,9 +673,346 @@
    }
   },
   {
+   "id": "bmw_7_series",
+   "brand": "BMW",
+   "model": "7 Series",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "bmw_i4",
+   "brand": "BMW",
+   "model": "i4",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "bmw_i7",
+   "brand": "BMW",
+   "model": "i7",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "byd_dolphin",
+   "brand": "BYD",
+   "model": "Dolphin",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "byd_e6",
+   "brand": "BYD",
+   "model": "e6",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "byd_han_ev",
+   "brand": "BYD",
+   "model": "Han EV",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "byd_qin_plus_dm_i_plug_in_hybrid",
+   "brand": "BYD",
+   "model": "Qin Plus DM-i (plug-in hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "byd_seagull",
+   "brand": "BYD",
+   "model": "Seagull",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "byd_seal",
+   "brand": "BYD",
+   "model": "Seal",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "cadillac_ct5",
+   "brand": "Cadillac",
+   "model": "CT5",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "changan_alsvin",
+   "brand": "Changan",
+   "model": "Alsvin",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "changan_eado",
+   "brand": "Changan",
+   "model": "Eado",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "chery_arrizo_5",
+   "brand": "Chery",
+   "model": "Arrizo 5",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "chery_arrizo_6_8",
+   "brand": "Chery",
+   "model": "Arrizo 6 / 8",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "chevrolet_aveo_sonic",
+   "brand": "Chevrolet",
+   "model": "Aveo / Sonic",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "chevrolet_bolt_ev",
+   "brand": "Chevrolet",
+   "model": "Bolt EV",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "chevrolet_camaro",
+   "brand": "Chevrolet",
+   "model": "Camaro",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "chevrolet_cruze",
+   "brand": "Chevrolet",
+   "model": "Cruze",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "chevrolet_malibu",
+   "brand": "Chevrolet",
+   "model": "Malibu",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "chevrolet_spark",
+   "brand": "Chevrolet",
+   "model": "Spark",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "daihatsu_cast",
+   "brand": "Daihatsu",
+   "model": "Cast",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "daihatsu_mira",
+   "brand": "Daihatsu",
+   "model": "Mira",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "daihatsu_move",
+   "brand": "Daihatsu",
+   "model": "Move",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "dodge_charger_challenger",
+   "brand": "Dodge",
+   "model": "Charger / Challenger",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "dongfeng_aeolus_a60",
+   "brand": "Dongfeng",
+   "model": "Aeolus A60",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "ford_fiesta",
+   "brand": "Ford",
+   "model": "Fiesta",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "ford_focus",
+   "brand": "Ford",
+   "model": "Focus",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "ford_fusion_mondeo",
+   "brand": "Ford",
+   "model": "Fusion / Mondeo",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "ford_mustang",
+   "brand": "Ford",
+   "model": "Mustang",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "gac_aion_s_aion_y",
+   "brand": "GAC",
+   "model": "Aion S / Aion Y",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "geely_emgrand",
+   "brand": "Geely",
+   "model": "Emgrand",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "geely_geometry_c",
+   "brand": "Geely",
+   "model": "Geometry C",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "genesis_g70",
+   "brand": "Genesis",
+   "model": "G70",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "genesis_g80",
+   "brand": "Genesis",
+   "model": "G80",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "gwm_ora_good_cat",
+   "brand": "GWM",
+   "model": "Ora Good Cat",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
    "id": "honda_accord",
    "brand": "Honda",
    "model": "Accord",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "honda_accord_hybrid",
+   "brand": "Honda",
+   "model": "Accord Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "honda_amaze",
+   "brand": "Honda",
+   "model": "Amaze",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -567,6 +1033,16 @@
    "id": "honda_civic",
    "brand": "Honda",
    "model": "Civic",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "honda_civic_type_r",
+   "brand": "Honda",
+   "model": "Civic Type R",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -624,6 +1100,16 @@
    }
   },
   {
+   "id": "honda_n_box_n_wgn",
+   "brand": "Honda",
+   "model": "N-Box / N-WGN",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "honda_shuttle_hybrid",
    "brand": "Honda",
    "model": "Shuttle (hybrid)",
@@ -644,9 +1130,29 @@
    }
   },
   {
+   "id": "hongqi_h5",
+   "brand": "Hongqi",
+   "model": "H5",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "hyundai_accent",
    "brand": "Hyundai",
    "model": "Accent",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "hyundai_avante",
+   "brand": "Hyundai",
+   "model": "Avante",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -674,6 +1180,33 @@
    }
   },
   {
+   "id": "hyundai_i20",
+   "brand": "Hyundai",
+   "model": "i20",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "hyundai_ioniq_hybrid",
+   "brand": "Hyundai",
+   "model": "Ioniq (hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "hyundai_ioniq_6",
+   "brand": "Hyundai",
+   "model": "Ioniq 6",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
    "id": "hyundai_sonata",
    "brand": "Hyundai",
    "model": "Sonata",
@@ -684,9 +1217,49 @@
    }
   },
   {
+   "id": "hyundai_verna",
+   "brand": "Hyundai",
+   "model": "Verna",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "infiniti_q50",
+   "brand": "Infiniti",
+   "model": "Q50",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "kia_cerato",
    "brand": "Kia",
    "model": "Cerato",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "kia_k5_optima",
+   "brand": "Kia",
+   "model": "K5 / Optima",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "kia_pegas",
+   "brand": "Kia",
+   "model": "Pegas",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -714,9 +1287,46 @@
    }
   },
   {
+   "id": "kia_soul",
+   "brand": "Kia",
+   "model": "Soul",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "leapmotor_t03",
+   "brand": "Leapmotor",
+   "model": "T03",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "lexus_ct_200h_hybrid",
+   "brand": "Lexus",
+   "model": "CT 200h (hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
    "id": "lexus_es_is",
    "brand": "Lexus",
    "model": "ES / IS",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "lexus_ls",
+   "brand": "Lexus",
+   "model": "LS",
    "overrides": {
     "engine_oil": {
      "intervalKm": 7500
@@ -744,9 +1354,49 @@
    }
   },
   {
+   "id": "mazda_mazda6_atenza",
+   "brand": "Mazda",
+   "model": "Mazda6 / Atenza",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "mercedes_benz_a_class",
+   "brand": "Mercedes-Benz",
+   "model": "A-Class",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "mercedes_benz_c_300e_plug_in_hybrid",
+   "brand": "Mercedes-Benz",
+   "model": "C 300e (plug-in hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
    "id": "mercedes_benz_c_class",
    "brand": "Mercedes-Benz",
    "model": "C-Class",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "mercedes_benz_cla",
+   "brand": "Mercedes-Benz",
+   "model": "CLA",
    "overrides": {
     "engine_oil": {
      "intervalKm": 10000
@@ -764,6 +1414,47 @@
    }
   },
   {
+   "id": "mercedes_benz_eqe",
+   "brand": "Mercedes-Benz",
+   "model": "EQE",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "mercedes_benz_eqs",
+   "brand": "Mercedes-Benz",
+   "model": "EQS",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "mercedes_benz_s_class",
+   "brand": "Mercedes-Benz",
+   "model": "S-Class",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "mg_mg3",
+   "brand": "MG",
+   "model": "MG3",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "mg_mg4_ev",
+   "brand": "MG",
+   "model": "MG4 EV",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
    "id": "mg_mg5",
    "brand": "MG",
    "model": "MG5",
@@ -774,9 +1465,46 @@
    }
   },
   {
+   "id": "mg_mg6",
+   "brand": "MG",
+   "model": "MG6",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "mini_cooper",
+   "brand": "Mini",
+   "model": "Cooper",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "mini_cooper_se",
+   "brand": "Mini",
+   "model": "Cooper SE",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
    "id": "mitsubishi_attrage",
    "brand": "Mitsubishi",
    "model": "Attrage",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "mitsubishi_galant_lancer_ex",
+   "brand": "Mitsubishi",
+   "model": "Galant / Lancer EX",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -814,6 +1542,23 @@
    }
   },
   {
+   "id": "neta_v_aya",
+   "brand": "Neta",
+   "model": "V / Aya",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "nissan_almera",
+   "brand": "Nissan",
+   "model": "Almera",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "nissan_bluebird_sylphy",
    "brand": "Nissan",
    "model": "Bluebird Sylphy",
@@ -822,6 +1567,33 @@
      "intervalKm": 5000
     }
    }
+  },
+  {
+   "id": "nissan_dayz",
+   "brand": "Nissan",
+   "model": "Dayz",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_latio",
+   "brand": "Nissan",
+   "model": "Latio",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_leaf",
+   "brand": "Nissan",
+   "model": "Leaf",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
   },
   {
    "id": "nissan_march",
@@ -837,6 +1609,23 @@
    "id": "nissan_note_note_e_power",
    "brand": "Nissan",
    "model": "Note / Note e-Power",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "nissan_sakura",
+   "brand": "Nissan",
+   "model": "Sakura",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "nissan_skyline",
+   "brand": "Nissan",
+   "model": "Skyline",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -874,6 +1663,43 @@
    }
   },
   {
+   "id": "opel_astra",
+   "brand": "Opel",
+   "model": "Astra",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "porsche_911",
+   "brand": "Porsche",
+   "model": "911",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "porsche_panamera",
+   "brand": "Porsche",
+   "model": "Panamera",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "porsche_taycan",
+   "brand": "Porsche",
+   "model": "Taycan",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
    "id": "proton_iriz",
    "brand": "Proton",
    "model": "Iriz",
@@ -907,6 +1733,36 @@
    "id": "subaru_impreza",
    "brand": "Subaru",
    "model": "Impreza",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "subaru_legacy",
+   "brand": "Subaru",
+   "model": "Legacy",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "subaru_levorg",
+   "brand": "Subaru",
+   "model": "Levorg",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "subaru_wrx",
+   "brand": "Subaru",
+   "model": "WRX",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -994,6 +1850,36 @@
    }
   },
   {
+   "id": "suzuki_ignis",
+   "brand": "Suzuki",
+   "model": "Ignis",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_s_presso",
+   "brand": "Suzuki",
+   "model": "S-Presso",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "suzuki_spacia",
+   "brand": "Suzuki",
+   "model": "Spacia",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "suzuki_swift",
    "brand": "Suzuki",
    "model": "Swift",
@@ -1032,6 +1918,20 @@
      "intervalKm": 5000
     }
    }
+  },
+  {
+   "id": "tesla_model_3",
+   "brand": "Tesla",
+   "model": "Model 3",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "tesla_model_s",
+   "brand": "Tesla",
+   "model": "Model S",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
   },
   {
    "id": "toyota_allion",
@@ -1131,6 +2031,16 @@
    }
   },
   {
+   "id": "toyota_corolla_altis",
+   "brand": "Toyota",
+   "model": "Corolla Altis",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "toyota_axio",
    "brand": "Toyota",
    "model": "Corolla Axio",
@@ -1185,6 +2095,16 @@
    }
   },
   {
+   "id": "toyota_corolla_touring",
+   "brand": "Toyota",
+   "model": "Corolla Touring",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "toyota_corolla_x",
    "brand": "Toyota",
    "model": "Corolla X / G (old)",
@@ -1198,6 +2118,26 @@
    "id": "toyota_crown",
    "brand": "Toyota",
    "model": "Crown",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_crown_crossover_hybrid",
+   "brand": "Toyota",
+   "model": "Crown Crossover (hybrid)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "toyota_gr86",
+   "brand": "Toyota",
+   "model": "GR86",
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
@@ -1249,6 +2189,16 @@
    }
   },
   {
+   "id": "toyota_prius_2023_on",
+   "brand": "Toyota",
+   "model": "Prius (2023 on)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
    "id": "toyota_prius",
    "brand": "Toyota",
    "model": "Prius (hybrid)",
@@ -1293,6 +2243,16 @@
    }
   },
   {
+   "id": "toyota_vios",
+   "brand": "Toyota",
+   "model": "Vios",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
    "id": "toyota_vitz_yaris",
    "brand": "Toyota",
    "model": "Vitz / Yaris",
@@ -1311,6 +2271,111 @@
      "intervalKm": 5000
     }
    }
+  },
+  {
+   "id": "toyota_yaris_2020_on",
+   "brand": "Toyota",
+   "model": "Yaris (2020 on)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_yaris_hybrid",
+   "brand": "Toyota",
+   "model": "Yaris Hybrid",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "volkswagen_beetle",
+   "brand": "Volkswagen",
+   "model": "Beetle",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "volkswagen_golf",
+   "brand": "Volkswagen",
+   "model": "Golf",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "volkswagen_id_3",
+   "brand": "Volkswagen",
+   "model": "ID.3",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "volkswagen_jetta",
+   "brand": "Volkswagen",
+   "model": "Jetta",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "volkswagen_passat",
+   "brand": "Volkswagen",
+   "model": "Passat",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "volkswagen_polo",
+   "brand": "Volkswagen",
+   "model": "Polo",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "wuling_air_ev",
+   "brand": "Wuling",
+   "model": "Air EV",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "wuling_hongguang_mini_ev",
+   "brand": "Wuling",
+   "model": "Hongguang Mini EV",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "xpeng_p7",
+   "brand": "Xpeng",
+   "model": "P7",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "zeekr_001",
+   "brand": "Zeekr",
+   "model": "001",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
   }
  ]
 }

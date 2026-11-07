@@ -63,3 +63,31 @@ class ModelCatalogTests {
         assertNull(car.findModel(null, "Axio"))
     }
 }
+
+/** Parts only apply to the energy types that have them (no engine oil on an EV, no CNG kit on a petrol car). */
+class EnergyPartsTests {
+    private val car = TemplateRegistry.fromClasspath().template("car")!!
+    private fun ids(e: com.garidoctor.core.model.EnergyType?) = car.effectiveParts(null, energy = e).map { it.id }
+
+    @Test fun electricCarHasNoEngineParts() {
+        val ev = ids(com.garidoctor.core.model.EnergyType.ELECTRIC_LITHIUM)
+        listOf("engine_oil", "air_filter", "fuel_filter", "spark_plugs", "atf", "cng_kit_tune", "cng_filter").forEach { assertFalse(it in ev, it) }
+        listOf("brake_pads", "tyres", "battery", "coolant", "ac_filter").forEach { assertTrue(it in ev, it) }
+    }
+
+    @Test fun petrolCarHasNoCngKitAndDieselHasNoSparkPlugs() {
+        val octane = ids(com.garidoctor.core.model.EnergyType.OCTANE)
+        assertTrue("engine_oil" in octane && "spark_plugs" in octane)
+        assertFalse("cng_kit_tune" in octane)
+        assertFalse("spark_plugs" in ids(com.garidoctor.core.model.EnergyType.DIESEL))
+        assertTrue("cng_kit_tune" in ids(com.garidoctor.core.model.EnergyType.PETROL_CNG))
+    }
+
+    @Test fun noEnergyMeansEveryPart() = assertEquals(car.parts.size, ids(null).size)
+
+    @Test fun electricModelsAreMarkedElectric() {
+        val r = TemplateRegistry.fromClasspath()
+        assertEquals(com.garidoctor.core.model.EnergyType.ELECTRIC_LITHIUM, r.template("car")!!.findModel("BYD", "Dolphin")?.energyType)
+        assertEquals(com.garidoctor.core.model.EnergyType.ELECTRIC_LITHIUM, r.template("suv")!!.findModel("Tesla", "Model Y")?.energyType)
+    }
+}
