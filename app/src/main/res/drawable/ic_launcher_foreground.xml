@@ -1,9 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Car front with a heartbeat in the windscreen: "a doctor for your car". Holes are cut-outs,
+     so this one drawable is also the themed (monochrome) icon and the notification icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- heart-rate line over a wheel: "health doctor for vehicles" -->
-    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="5"
-        android:pathData="M54,30a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
-    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="5"
-        android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M30,56 L44,56 L49,46 L56,66 L61,52 L64,56 L78,56" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.9" android:scaleY="0.9" android:translateY="-1.5">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M30,52 L35.6,34.6 C36.6,31.8 38.8,30 41.8,30 L66.2,30 C69.2,30 71.4,31.8 72.4,34.6 L78,52 C80,52.6 82,54.5 82,57 L82,70 C82,72.2 80.2,74 78,74 L74,74 L74,77 C74,78.7 72.7,80 71,80 L67,80 C65.3,80 64,78.7 64,77 L64,74 L44,74 L44,77 C44,78.7 42.7,80 41,80 L37,80 C35.3,80 34,78.7 34,77 L34,74 L30,74 C27.8,74 26,72.2 26,70 L26,57 C26,54.5 28,52.6 30,52 Z M38.8,50 L43.4,35.8 C43.8,34.7 44.8,34 46,34 L62,34 C63.2,34 64.2,34.7 64.6,35.8 L69.2,50 Z M30.5,61.5 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0 Z M68.5,61.5 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0 Z M47.5,63 L60.5,63 C61.9,63 63,64.1 63,65.5 C63,66.9 61.9,68 60.5,68 L47.5,68 C46.1,68 45,66.9 45,65.5 C45,64.1 46.1,63 47.5,63 Z" />
+        <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3.2"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M44.5,43 L49.2,43 L51.6,38 L55.4,47.6 L58.2,40.6 L60,43 L63.5,43" />
+    </group>
 </vector>
