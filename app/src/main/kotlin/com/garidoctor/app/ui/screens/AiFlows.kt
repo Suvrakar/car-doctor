@@ -6,7 +6,6 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -270,80 +269,3 @@ fun ReceiptScanFlow(vm: MainViewModel, vehicle: VehicleEntity, tpl: VehicleTempl
         }) { Text(t("Log services", "সার্ভিস লগ করুন")) }
     }, dismissButton = { TextButton(onClick = onClose) { Text(t("Cancel", "বাতিল")) } })
 }
-
-// ───────────────────────────── Voice logging ─────────────────────────────
-
-@Composable
-fun VoiceLogFlow(vm: MainViewModel, vehicle: VehicleEntity, tpl: VehicleTemplate, onClose: () -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val lang by vm.lang.collectAsStateWithLifecycle()
-    val parts = remember(tpl) { tpl.parts.map { it.id }.toSet() }
-    var transcript by remember { mutableStateOf<String?>(null) }
-    var action by remember { mutableStateOf<VoiceAction>(VoiceAction.Unknown) }
-    var noSpeech by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var fuelAmount by remember { mutableStateOf("") }
-
-    fun interpret(text: String) {
-        transcript = text
-        action = VoiceCommandParser.parse(text, parts)
-        if (action == VoiceAction.Unknown) scope.launch { action = runCatching { vm.ai.voiceOnDevice(text, parts) }.getOrDefault(VoiceAction.Unknown) }
-    }
-    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        val text = if (res.resultCode == Activity.RESULT_OK) res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() else null
-        if (text == null) { if (transcript == null) onClose() } else interpret(text)
-    }
-    val prompt = t("Say what you did, e.g. “changed oil for 400 taka at 24500 km”", "যা করেছেন বলুন, যেমন “২৪৫০০ কিমিতে ৪০০ টাকায় তেল বদলালাম”")
-    val listen: () -> Unit = {
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang.speechTag)
-            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
-        try { speech.launch(i) } catch (_: ActivityNotFoundException) { noSpeech = true; transcript = "" }
-    }
-    LaunchedEffect(Unit) { listen() }
-    val text = transcript ?: return
-
-    var edit by remember(text) { mutableStateOf(text) }
-    val a = action
-    AlertDialog(onDismissRequest = onClose, title = { Text(t("Log by voice", "কথা বলে লগ")) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            if (noSpeech) Text(t("Speech input isn't available on this phone. Type it instead.", "এই ফোনে কথা বলে লেখা নেই। লিখে দিন।"), style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(edit, { edit = it }, label = { Text(t("What you said", "আপনি যা বলেছেন")) }, modifier = Modifier.fillMaxWidth(),
-                trailingIcon = { TextButton(onClick = { interpret(edit) }) { Text(t("Read", "পড়ুন")) } })
-            val uiLang = LocalLang.current
-            Text(when (a) {
-                is VoiceAction.Service -> t("Service: ", "সার্ভিস: ") + a.partIds.joinToString { tpl.part(it)?.name?.get(uiLang) ?: it } +
-                    (a.costBdt?.let { " · ৳${n(it)}" } ?: "") + (a.odometerKm?.let { " · ${n(it)} ${t("km", "কিমি")}" } ?: "")
-                is VoiceAction.Fuel -> (if (a.cng) t("CNG fill", "সিএনজি") else t("Fuel / charge", "জ্বালানি / চার্জ")) +
-                    (a.amount?.let { " · $it" } ?: "") + (a.costBdt?.let { " · ৳${n(it)}" } ?: "") + (a.odometerKm?.let { " · ${n(it)} ${t("km", "কিমি")}" } ?: "")
-                is VoiceAction.Odometer -> t("Odometer: ", "ওডোমিটার: ") + "${n(a.km)} ${t("km", "কিমি")}"
-                VoiceAction.Unknown -> t("I couldn't tell what to log. Edit the text and tap Read, or try AI.", "কী লগ করবো বুঝিনি। লেখাটি ঠিক করে 'পড়ুন' চাপুন, বা AI চেষ্টা করুন।")
-            }, style = MaterialTheme.typography.titleSmall)
-            if (a is VoiceAction.Fuel && a.amount == null) NumberField(fuelAmount, { fuelAmount = it }, if (a.cng) t("CNG (m³)", "সিএনজি (ঘনমিটার)") else t("Litres (or 1 = full charge)", "লিটার (বা ১ = ফুল চার্জ)"), decimal = true)
-            if (a == VoiceAction.Unknown && edit.isNotBlank()) CloudAiButton(vm, t("Understand with AI", "AI দিয়ে বুঝুন"), onError = { error = it }) {
-                action = vm.ai.voiceCloud(edit, parts)
-            }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            TextButton(onClick = listen) { Text(t("Speak again", "আবার বলুন")) }
-        }
-    }, confirmButton = {
-        val canSave = when (a) { is VoiceAction.Fuel -> (a.amount ?: fuelAmount.toDoubleOrNull()) != null; VoiceAction.Unknown -> false; else -> true }
-        Button(enabled = canSave, onClick = {
-            when (a) {
-                is VoiceAction.Service -> a.partIds.forEachIndexed { i, pid ->
-                    vm.addService(ServiceEntity(vehicleId = vehicle.id, partId = pid, odometerKm = a.odometerKm ?: vehicle.odometerKm, epochDay = today(),
-                        costBdt = if (i == 0) a.costBdt else null, note = edit.take(80)))
-                }
-                is VoiceAction.Fuel -> vm.addFuel(FuelEntity(vehicleId = vehicle.id, odometerKm = a.odometerKm ?: vehicle.odometerKm,
-                    amount = a.amount ?: fuelAmount.toDouble(), priceBdt = a.costBdt, full = a.full, epochDay = today()))
-                is VoiceAction.Odometer -> vm.updateOdometer(vehicle.id, a.km, "voice")
-                VoiceAction.Unknown -> {}
-            }
-            onClose()
-        }) { Text(t("Save", "সেভ")) }
-    }, dismissButton = { TextButton(onClick = onClose) { Text(t("Cancel", "বাতিল")) } })
-}
-

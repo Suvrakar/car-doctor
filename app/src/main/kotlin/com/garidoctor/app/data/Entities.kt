@@ -174,3 +174,10 @@ data class IntervalOverrideEntity(
     val intervalKm: Int?,
     val intervalMonths: Int?,
 )
+
+/** Prefix for services the user logged under their own name ("custom:Wheel alignment"). */
+const val CUSTOM_PART_PREFIX = "custom:"
+
+/** Display name for a service entry: the template part's name, or the user's own text. */
+fun serviceLabel(tpl: com.garidoctor.core.template.VehicleTemplate?, partId: String, lang: com.garidoctor.core.model.Lang): String =
+    tpl?.part(partId)?.name?.get(lang) ?: partId.removePrefix(CUSTOM_PART_PREFIX)

@@ -58,25 +58,24 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
     var showHealthy by remember { mutableStateOf(false) }
     var scanPaper by remember { mutableStateOf(false) }
     var scanBill by remember { mutableStateOf(false) }
-    var speak by remember { mutableStateOf(false) }
     // Shortcuts and home quick actions open straight into a flow; remember this vehicle for next time.
     var actionDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(id) { vm.prefs.lastVehicleId = id }
     LaunchedEffect(startAction) {
         if (actionDone || startAction == null) return@LaunchedEffect
         actionDone = true
-        when (startAction) { "speak" -> speak = true; "scan_paper" -> scanPaper = true; "scan_bill" -> scanBill = true }
+        when (startAction) { "scan_paper" -> scanPaper = true; "scan_bill" -> scanBill = true }
     }
     val electric = VehicleDoctor.isElectric(rec.vehicle.energyType)
     val passportAction = rememberPassportAction(vm, id)
     val passport: () -> Unit = { passportAction(PassportMode.SHARE) }
 
     val actions = buildList {
-        // AI-assisted logging first: no typing.
-        add(QuickAction(Icons.Default.Mic, t("Speak", "বলুন")) { speak = true })
-        add(QuickAction(Icons.Default.Receipt, t("Scan bill", "বিল স্ক্যান")) { scanBill = true })
+        // The scanner first (it's the app's name), then the no-typing scans, then the log.
+        if (tpl.supportsObd) add(QuickAction(Icons.Default.Sensors, t("OBD scan", "OBD স্ক্যান")) { nav("obd/$id") })
         add(QuickAction(Icons.Default.DocumentScanner, t("Scan paper", "কাগজ স্ক্যান")) { scanPaper = true })
-        add(QuickAction(Icons.Default.Build, t("Log service", "সার্ভিস লগ")) { nav("service/$id") })
+        add(QuickAction(Icons.Default.Receipt, t("Scan bill", "বিল স্ক্যান")) { scanBill = true })
+        add(QuickAction(Icons.Default.Build, t("Service log", "সার্ভিস লগ")) { nav("service/$id") })
         add(QuickAction(if (electric) Icons.Default.BatteryChargingFull else Icons.Default.LocalGasStation, if (electric) t("Charge", "চার্জ") else t("Fuel", "জ্বালানি")) { nav("fuel/$id") })
         add(QuickAction(Icons.Default.HealthAndSafety, t("Doctor", "ডাক্তার")) { nav("symptoms/$id") })
         add(QuickAction(Icons.Default.History, t("History", "ইতিহাস")) { nav("history/$id") })
@@ -84,7 +83,6 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
         add(QuickAction(Icons.Default.QrCode2, t("ID & QR", "পরিচয় ও QR")) { nav("vehicleid/$id") })
         add(QuickAction(Icons.Default.CameraAlt, t("Checks", "চেক")) { nav("checks/$id") })
         add(QuickAction(Icons.Default.Warning, t("Lights", "লাইট")) { nav("lights/$id") })
-        if (tpl.supportsObd) add(QuickAction(Icons.Default.Bluetooth, "OBD") { nav("obd/$id") })
         if (electric) add(QuickAction(Icons.Default.BatteryStd, t("Battery", "ব্যাটারি")) { nav("battery/$id") })
         add(QuickAction(Icons.Default.PictureAsPdf, t("Passport", "পাসপোর্ট"), passport))
     }
@@ -207,7 +205,6 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
     if (editing) EditVehicleDialog(vm, v) { editing = false }
     if (scanPaper) PaperScanFlow(vm, id, tpl.documents) { scanPaper = false }
     if (scanBill) ReceiptScanFlow(vm, v, tpl) { scanBill = false }
-    if (speak) VoiceLogFlow(vm, v, tpl) { speak = false }
 }
 
 @Composable

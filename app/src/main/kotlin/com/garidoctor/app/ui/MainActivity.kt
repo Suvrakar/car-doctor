@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_ROUTE = "route"
         const val EXTRA_INBOX_ID = "inbox_id"
         const val EXTRA_VEHICLE = "vehicle_id"
-        /** Launcher shortcuts: "speak", "scan_paper", "scan_bill", "fuel". */
+        /** Launcher shortcuts: "scan_paper", "scan_bill", "fuel". */
         const val EXTRA_SHORTCUT = "shortcut"
     }
 }

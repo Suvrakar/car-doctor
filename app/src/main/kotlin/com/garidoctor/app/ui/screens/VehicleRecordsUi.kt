@@ -41,7 +41,7 @@ fun buildHistory(s: Snapshot, vehicleId: Long, tpl: VehicleTemplate?, lang: Lang
     val energy = v?.let { runCatching { EnergyType.valueOf(it.energyType) }.getOrNull() }
     val electric = energy != null && VehicleDoctor.isElectric(energy)
     s.services.filter { it.vehicleId == vehicleId }.forEach { e ->
-        add(HistoryEntry(e.epochDay, HistoryKind.SERVICE, tpl?.part(e.partId)?.name?.get(lang) ?: e.partId,
+        add(HistoryEntry(e.epochDay, HistoryKind.SERVICE, com.garidoctor.app.data.serviceLabel(tpl, e.partId, lang),
             e.note?.takeIf { it != "initial" }, e.costBdt, e.odometerKm, e.id, e.receiptPath))
     }
     s.fuel.filter { it.vehicleId == vehicleId }.forEach { f ->

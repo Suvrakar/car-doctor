@@ -81,7 +81,7 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
     val tasks = remember(st.snapshot, st.checkups, lang) { buildTasks(st.snapshot.vehicles, st.checkups, st.snapshot.records, st.snapshot.symptoms, lang) }
 
     Screen(
-        title = t("Car Doctor AI", "কার ডক্টর AI"), onBack = null, large = true, bottomBar = bottomBar,
+        title = t("OBD2: Car Doctor AI", "OBD2: কার ডক্টর AI"), onBack = null, large = true, bottomBar = bottomBar,
         actions = { InboxBell { onNav("inbox") } },
         fab = {
             if (st.snapshot.vehicles.isNotEmpty()) ExtendedFloatingActionButton(
@@ -142,7 +142,7 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
             items(shownVehicles, key = { it.id }) { v ->
                 VehicleCard(v, st.checkups[v.id], st.snapshot.records[v.id], st.registry.template(v.templateId)?.let { tpl ->
                     listOfNotNull(tpl.name.tr(), v.modelLabel(tpl)).joinToString(" · ")
-                } ?: "", onOpen = { onOpen(v.id) }, onOdometer = { onNav("odometer/${v.id}") }, onAction = { a -> onNav(if (a == "fuel") "fuel/${v.id}" else "vehicle/${v.id}?action=$a") })
+                } ?: "", obd = st.registry.template(v.templateId)?.supportsObd == true, onOpen = { onOpen(v.id) }, onOdometer = { onNav("odometer/${v.id}") }, onAction = { a -> onNav(when (a) { "fuel" -> "fuel/${v.id}"; "service" -> "service/${v.id}"; "obd" -> "obd/${v.id}"; else -> "vehicle/${v.id}?action=$a" }) })
             }
             if (tasks.isNotEmpty()) {
                 item { SectionHeader(t("Needs attention", "মনোযোগ দরকার")) }
@@ -167,7 +167,7 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
 }
 
 @Composable
-private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, subtitle: String, onOpen: () -> Unit, onOdometer: () -> Unit, onAction: (String) -> Unit) {
+private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, subtitle: String, obd: Boolean, onOpen: () -> Unit, onOdometer: () -> Unit, onAction: (String) -> Unit) {
     val score = c?.health?.score ?: 100
     val overdue = c?.parts?.count { it.state == DueState.OVERDUE } ?: 0
     val papers = rec?.documents?.count { DocumentExpiry.status(it, today()).state != ExpiryState.VALID } ?: 0
@@ -196,9 +196,10 @@ private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, sub
             // One tap to the three most common jobs, without opening the vehicle first.
             HorizontalDivider(Modifier.padding(top = Spacing.m, bottom = Spacing.xs), color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth()) {
-                QuickButton(Icons.Default.Mic, t("Speak", "বলুন")) { onAction("speak") }
+                QuickButton(Icons.Default.DocumentScanner, t("Scan paper", "কাগজ স্ক্যান")) { onAction("scan_paper") }
                 QuickButton(Icons.Default.Receipt, t("Scan bill", "বিল স্ক্যান")) { onAction("scan_bill") }
-                QuickButton(Icons.Default.LocalGasStation, t("Fuel", "জ্বালানি")) { onAction("fuel") }
+                QuickButton(Icons.Default.Build, t("Service log", "সার্ভিস লগ")) { onAction("service") }
+                if (obd) QuickButton(Icons.Default.Sensors, t("OBD scan", "OBD স্ক্যান")) { onAction("obd") }
             }
         }
     }
