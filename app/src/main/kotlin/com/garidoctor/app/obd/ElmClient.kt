@@ -6,6 +6,8 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import com.garidoctor.core.obd.DiagnosticTroubleCode
 import com.garidoctor.core.obd.DtcInfo
 import com.garidoctor.core.obd.LiveData
@@ -66,11 +68,31 @@ class ElmClient(private val context: Context) : Closeable {
 
     suspend fun connect(device: BluetoothDevice) = withContext(Dispatchers.IO) {
         close()
-        adapter?.cancelDiscovery()
-        val s = device.createRfcommSocketToServiceRecord(SPP_UUID)
-        s.connect()
-        link = BluetoothLink(s)
+        // Stopping discovery only speeds up the connect; on Android 12+ it needs BLUETOOTH_SCAN,
+        // which a paired-classic connect doesn't otherwise need, so skip it without that permission.
+        if (Build.VERSION.SDK_INT < 31 || context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED) {
+            runCatching { adapter?.cancelDiscovery() }
+        }
+        link = BluetoothLink(openRfcomm(device))
         initialise()
+    }
+
+    /**
+     * Cheap ELM327 clones often refuse the standard secure SPP socket. Try, in order: secure SPP,
+     * insecure SPP, then raw RFCOMM channel 1 (what most clones actually listen on).
+     */
+    private fun openRfcomm(device: BluetoothDevice): BluetoothSocket {
+        val attempts: List<() -> BluetoothSocket> = listOf(
+            { device.createRfcommSocketToServiceRecord(SPP_UUID) },
+            { device.createInsecureRfcommSocketToServiceRecord(SPP_UUID) },
+            { device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType).invoke(device, 1) as BluetoothSocket },
+        )
+        var last: Throwable? = null
+        for (make in attempts) {
+            val s = runCatching(make).getOrElse { last = it; null } ?: continue
+            try { s.connect(); return s } catch (e: Exception) { last = e; runCatching { s.close() } }
+        }
+        throw java.io.IOException("Couldn't open the adapter's Bluetooth link: ${last?.message}", last)
     }
 
     /** Opens a USB cable, finding its baud rate (38400 is the ELM327 default; clones vary). */
