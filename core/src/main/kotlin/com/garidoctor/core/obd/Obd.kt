@@ -36,6 +36,16 @@ object ObdDecoder {
         }
 
     /**
+     * True when the adapter reports that the *car* did not answer (wrong protocol, ignition off, or
+     * a car that doesn't speak OBD-II), as opposed to a real reply. "NO DATA" is a reply: the car
+     * answered that it has nothing (e.g. no stored codes).
+     */
+    fun carNotResponding(raw: String): Boolean {
+        val r = raw.uppercase()
+        return r.trim() == "?" || listOf("UNABLE TO CONNECT", "BUS INIT", "CAN ERROR", "BUS ERROR", "FB ERROR", "DATA ERROR", "STOPPED", "ERR9").any { it in r }
+    }
+
+    /**
      * Decode a fault-code response: mode 03 stored ("43 01 33 00 00 00 00"), mode 07 pending
      * (0x47) or mode 0A permanent (0x4A), chosen by [responseByte].
      */

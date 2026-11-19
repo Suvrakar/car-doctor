@@ -48,7 +48,12 @@ data class CarInfo(
     val status: MonitorStatus?,
     val supportedPids: Set<Int>,
     val vin: String?,
+    /** False when the adapter works but the car's engine computer never answered any protocol. */
+    val carResponding: Boolean = true,
 )
+
+/** The adapter is fine but the car didn't answer (ignition off, or not an OBD-II car). */
+class CarNotRespondingException(raw: String) : java.io.IOException("The car isn't responding ($raw)")
 
 /**
  * ELM327 client over Bluetooth Classic, Bluetooth LE, Wi-Fi or USB. All parsing lives in [ObdDecoder] (:core).
@@ -132,15 +137,26 @@ class ElmClient(private val context: Context) : Closeable {
      */
     suspend fun probe(): CarInfo {
         val volts = runCatching { ObdDecoder.decodeAdapterVoltage(send("ATRV", 2000)) }.getOrNull()
-        val sup = HashSet<Int>()
-        for ((i, cmd) in listOf("0100", "0120", "0140").withIndex()) {
-            val r = runCatching { send(cmd, if (i == 0) 12_000 else 3000) }.getOrNull() ?: break
-            val got = ObdDecoder.decodeSupported(r)
+        var first = runCatching { send("0100", 12_000) }.getOrDefault("")
+        // Auto-search can miss older K-line cars; ask each protocol by name before giving up.
+        // Order: K-line (ISO 9141, KWP slow/fast) first, as those are what older Asian cars use.
+        if (ObdDecoder.decodeSupported(first).isEmpty() && ObdDecoder.carNotResponding(first)) {
+            for (p in listOf("3", "4", "5", "6", "7", "8", "9", "1", "2")) {
+                runCatching { send("ATSP$p", 2000) }
+                val r = runCatching { send("0100", 9000) }.getOrDefault("")
+                if (ObdDecoder.decodeSupported(r).isNotEmpty()) { first = r; break }
+            }
+            if (ObdDecoder.decodeSupported(first).isEmpty()) runCatching { send("ATSP0", 2000) } // back to auto for the next try
+        }
+        val sup = HashSet<Int>(ObdDecoder.decodeSupported(first))
+        if (0x20 in sup) for ((i, cmd) in listOf("0120", "0140").withIndex()) {
+            val got = ObdDecoder.decodeSupported(runCatching { send(cmd, 3000) }.getOrNull() ?: break)
             if (got.isEmpty()) break
             sup += got
-            if ((i + 1) * 0x20 !in got) break // the next block's "supported" bit
+            if ((i + 2) * 0x20 !in got) break // the next block's "supported" bit
         }
         supported = sup
+        if (sup.isEmpty() && ObdDecoder.carNotResponding(first)) return CarInfo(null, volts, null, sup, null, carResponding = false)
         val protocol = runCatching { ObdDecoder.protocolName(send("ATDP", 2000)) }.getOrNull()
         val status = if (sup.isEmpty() || 0x01 in sup) runCatching { ObdDecoder.decodeStatus(send("0101", 3000)) }.getOrNull() else null
         val vin = runCatching { ObdDecoder.decodeVin(send("0902", 6000)) }.getOrNull()
@@ -166,13 +182,17 @@ class ElmClient(private val context: Context) : Closeable {
                 }
             }
             sb.toString().trim()
-        }
+        }.also { if (com.garidoctor.app.BuildConfig.DEBUG) android.util.Log.d("ELM", "$cmd -> ${it.replace("\r", " | ")}") }
     }
 
-    suspend fun readCodes(dict: Map<String, DtcInfo>): List<DiagnosticTroubleCode> = ObdDecoder.decodeDtcs(send("03", 8000), dict)
+    /** Sends [cmd]; throws [CarNotRespondingException] if the adapter says the car didn't answer. */
+    private suspend fun ask(cmd: String, timeoutMs: Long): String =
+        send(cmd, timeoutMs).also { if (ObdDecoder.carNotResponding(it)) throw CarNotRespondingException(it) }
+
+    suspend fun readCodes(dict: Map<String, DtcInfo>): List<DiagnosticTroubleCode> = ObdDecoder.decodeDtcs(ask("03", 8000), dict)
     /** Faults seen once but not yet confirmed; they often explain a problem before the light comes on. */
     suspend fun readPending(dict: Map<String, DtcInfo>): List<DiagnosticTroubleCode> =
-        runCatching { ObdDecoder.decodeDtcs(send("07", 8000), dict, responseByte = 0x47) }.getOrDefault(emptyList())
+        runCatching { ObdDecoder.decodeDtcs(ask("07", 8000), dict, responseByte = 0x47) }.getOrDefault(emptyList())
     suspend fun clearCodes() { send("04") }
     suspend fun readLive(): List<LiveData> = ObdDecoder.livePidsFor(supported).mapNotNull { pid -> runCatching { ObdDecoder.decodeLive(send(pid, 2000)) }.getOrNull() }
 

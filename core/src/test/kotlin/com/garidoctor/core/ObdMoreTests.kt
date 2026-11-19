@@ -59,3 +59,16 @@ class ObdMoreTests {
         assertEquals(12.5, ObdDecoder.decodeLive("41 10 04 E2")!!.value)
     }
 }
+
+/** The adapter answering is not the car answering: "UNABLE TO CONNECT" must never read as "no fault codes". */
+class CarNotRespondingTests {
+    @Test fun recognisesAdapterReportsThatTheCarDidNotAnswer() {
+        listOf("SEARCHING... | UNABLE TO CONNECT", "UNABLE TO CONNECT", "BUS INIT: ...ERROR", "CAN ERROR", "BUS ERROR", "FB ERROR", "STOPPED", "?")
+            .forEach { assertTrue(ObdDecoder.carNotResponding(it), it) }
+    }
+
+    @Test fun realAnswersAndNoDataAreResponses() {
+        listOf("43 00 00 00 00 00 00", "41 00 BE 1F A8 13", "NO DATA", "41 0C 1A F8")
+            .forEach { assertFalse(ObdDecoder.carNotResponding(it), it) }
+    }
+}

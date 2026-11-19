@@ -310,7 +310,8 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                                     TextButton(onClick = { vm.updateVehicle(vehicle.copy(chassisNo = vin)) }) { Text(t("Save as chassis no.", "চেসিস নম্বর হিসেবে সেভ করুন")) }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.padding(top = Spacing.s)) {
-                                Button(enabled = busy == null, onClick = {
+                                val talking = i?.carResponding != false
+                                Button(enabled = busy == null && talking, onClick = {
                                     busy = lang.pick("Reading fault codes…", "ফল্ট কোড পড়া হচ্ছে…")
                                     scope.launch {
                                         runCatching { client.readCodes(dict) }.onSuccess { codes = it; vm.replaceFaultCodes(id, it.map { c -> c.code }) }.onFailure { error = it.message }
@@ -318,7 +319,7 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                                         busy = null
                                     }
                                 }) { Text(t("Read fault codes", "ফল্ট কোড পড়ুন")) }
-                                OutlinedButton(onClick = { if (vm.allowed(ProFeature.LIVE_OBD_GRAPHS)) liveOn = !liveOn else showPro = true }) {
+                                OutlinedButton(enabled = talking, onClick = { if (vm.allowed(ProFeature.LIVE_OBD_GRAPHS)) liveOn = !liveOn else showPro = true }) {
                                     Text(if (liveOn) t("Stop live", "লাইভ বন্ধ") else t("Live data", "লাইভ ডেটা"))
                                 }
                             }
@@ -329,6 +330,18 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                             }
                         }
                     }
+                }
+                // The adapter answers by itself (voltage); everything else needs the car's computer.
+                if (i?.carResponding == false) item {
+                    StatusBanner(Icons.Default.Warning, Tone.WARN, t("Scanner connected, but the car isn't answering", "স্ক্যানার যুক্ত, কিন্তু গাড়ি সাড়া দিচ্ছে না"),
+                        t("We tried every OBD-II protocol. Only the battery voltage (read by the scanner itself) is available.\n\n" +
+                            "• Turn the ignition ON or start the engine, then tap Disconnect and connect again.\n" +
+                            "• Some cars don't use standard OBD-II even with the same socket — e.g. Toyota Avanza / Daihatsu Xenia (2004–2011) and other older Asian models. They need a Toyota/Daihatsu scan tool at a garage.\n" +
+                            "• Close other OBD apps: a scanner talks to one app at a time.",
+                            "আমরা সব OBD-II প্রোটোকল চেষ্টা করেছি। শুধু ব্যাটারি ভোল্টেজ (স্ক্যানার নিজে পড়ে) পাওয়া যাচ্ছে।\n\n" +
+                            "• ইগনিশন অন বা ইঞ্জিন চালু করুন, তারপর Disconnect করে আবার যুক্ত করুন।\n" +
+                            "• কিছু গাড়ি একই সকেট থাকলেও স্ট্যান্ডার্ড OBD-II ব্যবহার করে না — যেমন টয়োটা অ্যাভানজা / দাইহাতসু জেনিয়া (২০০৪–২০১১) ও পুরোনো কিছু এশিয়ান মডেল। এগুলোর জন্য গ্যারেজে টয়োটা/দাইহাতসু স্ক্যান টুল লাগে।\n" +
+                            "• অন্য OBD অ্যাপ বন্ধ করুন: স্ক্যানার একসাথে একটি অ্যাপের সাথেই কথা বলে।"))
                 }
                 codes?.let { list ->
                     item { SectionHeader(t("Fault codes", "ফল্ট কোড")) }
