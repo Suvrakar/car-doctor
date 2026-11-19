@@ -146,7 +146,8 @@ class ElmClient(private val context: Context) : Closeable {
                 val r = runCatching { send("0100", 9000) }.getOrDefault("")
                 if (ObdDecoder.decodeSupported(r).isNotEmpty()) { first = r; break }
             }
-            if (ObdDecoder.decodeSupported(first).isEmpty()) runCatching { send("ATSP0", 2000) } // back to auto for the next try
+            if (ObdDecoder.decodeSupported(first).isEmpty()) first = extendedKLine() ?: first
+            if (ObdDecoder.decodeSupported(first).isEmpty()) runCatching { send("ATD", 2000); initialise() } // back to defaults for the next try
         }
         val sup = HashSet<Int>(ObdDecoder.decodeSupported(first))
         if (0x20 in sup) for ((i, cmd) in listOf("0120", "0140").withIndex()) {
@@ -161,6 +162,31 @@ class ElmClient(private val context: Context) : Closeable {
         val status = if (sup.isEmpty() || 0x01 in sup) runCatching { ObdDecoder.decodeStatus(send("0101", 3000)) }.getOrNull() else null
         val vin = runCatching { ObdDecoder.decodeVin(send("0902", 6000)) }.getOrNull()
         return CarInfo(protocol, volts, status, sup, vin)
+    }
+
+    /**
+     * Last resort for older Toyota/Daihatsu ECUs (e.g. 2004–2011 Avanza/Xenia) that ignore the
+     * standard OBD-II wake-up: K-line with the engine ECU's own address (0x10/0x11), the slow
+     * init sent to that address, and 9600 baud. Returns the first real mode-01 reply, or null.
+     * Every reply is logged in debug builds, so a car that answers only manufacturer services
+     * (10 81 / 21 01) still shows up in the log.
+     */
+    private suspend fun extendedKLine(): String? {
+        val variants: List<List<String>> = listOf(
+            listOf("ATSP5", "ATSH8110F1"), listOf("ATSP5", "ATSH8111F1"), listOf("ATSP5", "ATSH8112F1"),
+            listOf("ATSP4", "ATSH8110F1"), listOf("ATSP4", "ATIIA10", "ATSH8110F1"),
+            listOf("ATSP3", "ATIIA10"), listOf("ATSP3", "ATIIA11"), listOf("ATSP3", "ATIB96"), listOf("ATSP4", "ATIB96"),
+        )
+        for (v in variants) {
+            runCatching { send("ATD", 2000); send("ATE0", 1500); send("ATS0", 1500); send("ATH1", 1500) }
+            v.forEach { runCatching { send(it, 2000) } }
+            val r = runCatching { send("0100", 8000) }.getOrDefault("")
+            if (ObdDecoder.decodeSupported(r).isNotEmpty()) { runCatching { send("ATH0", 1500) }; return r }
+            if (!ObdDecoder.carNotResponding(r)) continue
+            // Mode 01 refused: does the ECU answer manufacturer diagnostics at all? (logged only)
+            listOf("1081", "2101").forEach { cmd -> runCatching { send(cmd, 5000) } }
+        }
+        return null
     }
 
     suspend fun adapterVolts(): Double? = runCatching { ObdDecoder.decodeAdapterVoltage(send("ATRV", 2000)) }.getOrNull()
