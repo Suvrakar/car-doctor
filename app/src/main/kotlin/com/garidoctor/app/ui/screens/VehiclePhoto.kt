@@ -70,10 +70,23 @@ object VehiclePhotos {
     private fun bundled(context: Context): Set<String> = bundled ?: (context.assets.list("vehicles").orEmpty()
         .filter { it.endsWith(".webp") }.map { it.removeSuffix(".webp") }.toSet()).also { bundled = it }
 
-    /** The model's own sample photo if there is one, else its vehicle type's, else null. */
+    /** Variants that look the same as another model's photo (CNG/hybrid versions, sister cars). */
+    private val SAME_AS = mapOf(
+        "toyota_allion" to "toyota_premio", "toyota_premio_allion_cng_converted" to "toyota_premio",
+        "toyota_corolla_fielder_hybrid" to "toyota_corolla_fielder", "toyota_corolla_fielder_cng_converted" to "toyota_corolla_fielder",
+        "toyota_hiace_cng" to "toyota_hiace", "toyota_hiace_petrol" to "toyota_hiace",
+        "toyota_noah_voxy_hybrid" to "toyota_voxy", "toyota_harrier_hybrid" to "toyota_harrier", "toyota_venza_harrier" to "toyota_harrier",
+        "toyota_rav4_hybrid" to "toyota_rav4", "toyota_corolla_cross_hybrid" to "toyota_corolla_cross", "toyota_prius_hybrid" to "toyota_prius",
+        "honda_cr_v_hybrid" to "honda_crv", "honda_vezel_hybrid" to "honda_vezel", "honda_fit_hybrid" to "honda_fit_jazz",
+        "nissan_xtrail" to "nissan_xtrail_suv", "nissan_x_trail_e_power_hybrid" to "nissan_xtrail_suv",
+        "toyota_axio_cng" to "car", "toyota_axio" to "car", "toyota_corolla_axio_hybrid" to "car",
+    )
+
+    /** The model's own sample photo if there is one (or a look-alike variant's), else its vehicle type's, else null. */
     fun sampleKey(context: Context, v: VehicleEntity): String? {
         val have = bundled(context)
-        return listOfNotNull(v.modelPresetId, v.templateId, "car".takeIf { v.templateId == "other" }).firstOrNull { it in have }
+        return listOfNotNull(v.modelPresetId, v.modelPresetId?.let { SAME_AS[it] }, v.templateId, "car".takeIf { v.templateId == "other" })
+            .firstOrNull { it in have }
     }
 
     fun loadSample(context: Context, key: String): ImageBitmap? = runCatching {
