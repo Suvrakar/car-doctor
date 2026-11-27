@@ -79,6 +79,9 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
     val list = rememberLazyListState()
     val expandedFab by remember { derivedStateOf { list.firstVisibleItemIndex == 0 } }
     val lang = LocalLang.current
+    val histories = remember(st.snapshot, lang) {
+        st.snapshot.vehicles.associate { v -> v.id to buildHistory(st.snapshot, v.id, st.registry.template(v.templateId), lang) }
+    }
     val tasks = remember(st.snapshot, st.checkups, lang) { buildTasks(st.snapshot.vehicles, st.checkups, st.snapshot.records, st.snapshot.symptoms, lang) }
 
     Screen(
@@ -150,9 +153,13 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
                 val editPhoto = rememberVehiclePhotoEditor(vm, v)
                 // The nickname is often the model already; show the model (or type) and plate underneath.
                 val model = tpl?.let { v.modelLabel(it) }
-                VehicleCard(v, st.checkups[v.id], st.snapshot.records[v.id],
+                VehicleCard(v, st.checkups[v.id], st.snapshot.records[v.id], histories[v.id].orEmpty(),
                     listOfNotNull(model?.takeIf { it != v.nickname } ?: tpl?.name?.tr(), v.registrationNo).joinToString(" · "),
                     onPhoto = editPhoto, obd = st.registry.template(v.templateId)?.supportsObd == true, onOpen = { onOpen(v.id) }, onOdometer = { onNav("odometer/${v.id}") }, onAction = { a -> onNav(when (a) { "fuel" -> "fuel/${v.id}"; "service" -> "service/${v.id}"; "obd" -> "obd/${v.id}"; else -> "vehicle/${v.id}?action=$a" }) })
+            }
+            item {
+                SectionHeader(if (shownVehicles.size > 1) t("Insights · all vehicles", "বিশ্লেষণ · সব গাড়ি") else t("Insights", "বিশ্লেষণ"))
+                SpendingCard(shownVehicles.flatMap { histories[it.id].orEmpty() }, today())
             }
             if (tasks.isNotEmpty()) {
                 item { SectionHeader(t("Needs attention", "মনোযোগ দরকার")) }
@@ -177,25 +184,22 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
 }
 
 @Composable
-private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, subtitle: String, onPhoto: () -> Unit, obd: Boolean, onOpen: () -> Unit, onOdometer: () -> Unit, onAction: (String) -> Unit) {
-    val score = c?.health?.score ?: 100
+private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, history: List<com.garidoctor.core.history.HistoryEntry>, subtitle: String, onPhoto: () -> Unit, obd: Boolean, onOpen: () -> Unit, onOdometer: () -> Unit, onAction: (String) -> Unit) {
     val overdue = c?.parts?.count { it.state == DueState.OVERDUE } ?: 0
     val papers = rec?.documents?.count { DocumentExpiry.status(it, today()).state != ExpiryState.VALID } ?: 0
     AppSurface(Modifier.fillMaxWidth(), radius = 28.dp, elevation = 8.dp, onClick = onOpen, contentDescription = v.nickname) {
         Column {
             VehicleHeader(v, subtitle, onPhoto)
             Column(Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.l, bottom = Spacing.s)) {
-                // Health at a glance: the score, its band, and the one thing worth knowing.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ScoreRing(score, 64.dp, 7.dp)
-                    Spacer(Modifier.width(Spacing.l))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        c?.health?.band?.let { StatusPill(it.label.tr(), it.tone()) }
-                        Text(c?.health?.deductions?.firstOrNull()?.reason?.tr() ?: t("Nothing needs attention", "কিছুই দেখার দরকার নেই"),
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
+                // Health explained: the score as a 100-point bar, coloured by where points were lost.
+                if (c != null) HealthBreakdown(c)
+                c?.health?.deductions?.firstOrNull()?.let {
+                    Gap(Spacing.s)
+                    Text(t("Top issue: ", "প্রধান সমস্যা: ") + it.reason.tr(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                Gap(Spacing.m)
+                if (c != null) VehicleStats(c, history,
+                    com.garidoctor.core.model.EfficiencyUnit.of(runCatching { com.garidoctor.core.model.EnergyType.valueOf(v.energyType) }.getOrDefault(com.garidoctor.core.model.EnergyType.OCTANE)), today())
                 Gap(Spacing.m)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     AssistChip(onClick = onOdometer, label = { Text("${n(v.odometerKm)} ${t("km", "কিমি")}") },
