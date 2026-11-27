@@ -15,7 +15,10 @@ import com.garidoctor.core.obd.MonitorStatus
 import com.garidoctor.core.obd.ObdDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.Closeable
@@ -53,7 +56,13 @@ data class CarInfo(
 )
 
 /** The adapter is fine but the car didn't answer (ignition off, or not an OBD-II car). */
-class CarNotRespondingException(raw: String) : java.io.IOException("The car isn't responding ($raw)")
+class CarNotRespondingException(raw: String) : Exception("The car isn't responding ($raw)")
+
+/** The link to the adapter itself is gone (unplugged, out of range, Bluetooth turned off). */
+class AdapterLostException(cause: Throwable?) : java.io.IOException("Lost the connection to the adapter", cause)
+
+/** The car refused to clear codes (usually: engine running, or ignition off). */
+class ClearRefusedException(raw: String) : Exception("The car didn't confirm the clear ($raw)")
 
 /**
  * ELM327 client over Bluetooth Classic, Bluetooth LE, Wi-Fi or USB. All parsing lives in [ObdDecoder] (:core).
@@ -63,6 +72,11 @@ class CarNotRespondingException(raw: String) : java.io.IOException("The car isn'
 @SuppressLint("MissingPermission")
 class ElmClient(private val context: Context) : Closeable {
     private var link: ElmLink? = null
+    /** An ELM327 handles one command at a time; live data and a code read must take turns. */
+    private val lock = Mutex()
+    val isConnected: Boolean get() = link != null
+    /** An ELM327 always ends with ">", even for "NO DATA"; several silent timeouts in a row mean it's gone. */
+    private var silentTimeouts = 0
 
     private val adapter: BluetoothAdapter? get() = context.getSystemService(BluetoothManager::class.java)?.adapter
 
@@ -131,36 +145,44 @@ class ElmClient(private val context: Context) : Closeable {
 
     private var supported: Set<Int> = emptySet()
 
+    /** Like runCatching for a probe step, but a lost adapter or a cancelled screen still stops everything. */
+    private inline fun <T> soft(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: AdapterLostException) { throw e
+    } catch (e: TimeoutCancellationException) { Result.failure(e)
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e
+    } catch (e: Exception) { Result.failure(e) }
+
     /**
      * Asks the car what it supports, once per connection. The first 0100 makes the adapter search
      * for the car's protocol, which can take several seconds on older (K-line) cars.
      */
     suspend fun probe(): CarInfo {
-        val volts = runCatching { ObdDecoder.decodeAdapterVoltage(send("ATRV", 2000)) }.getOrNull()
-        var first = runCatching { send("0100", 12_000) }.getOrDefault("")
+        val volts = soft { ObdDecoder.decodeAdapterVoltage(send("ATRV", 2000)) }.getOrNull()
+        var first = soft { send("0100", 12_000) }.getOrDefault("")
         // Auto-search can miss older K-line cars; ask each protocol by name before giving up.
         // Order: K-line (ISO 9141, KWP slow/fast) first, as those are what older Asian cars use.
         if (ObdDecoder.decodeSupported(first).isEmpty() && ObdDecoder.carNotResponding(first)) {
             for (p in listOf("3", "4", "5", "6", "7", "8", "9", "1", "2")) {
-                runCatching { send("ATSP$p", 2000) }
-                val r = runCatching { send("0100", 9000) }.getOrDefault("")
+                soft { send("ATSP$p", 2000) }
+                val r = soft { send("0100", 9000) }.getOrDefault("")
                 if (ObdDecoder.decodeSupported(r).isNotEmpty()) { first = r; break }
             }
             if (ObdDecoder.decodeSupported(first).isEmpty()) first = extendedKLine() ?: first
-            if (ObdDecoder.decodeSupported(first).isEmpty()) runCatching { send("ATD", 2000); initialise() } // back to defaults for the next try
+            if (ObdDecoder.decodeSupported(first).isEmpty()) soft { send("ATD", 2000); initialise() } // back to defaults for the next try
         }
         val sup = HashSet<Int>(ObdDecoder.decodeSupported(first))
         if (0x20 in sup) for ((i, cmd) in listOf("0120", "0140").withIndex()) {
-            val got = ObdDecoder.decodeSupported(runCatching { send(cmd, 3000) }.getOrNull() ?: break)
+            val got = ObdDecoder.decodeSupported(soft { send(cmd, 3000) }.getOrNull() ?: break)
             if (got.isEmpty()) break
             sup += got
             if ((i + 2) * 0x20 !in got) break // the next block's "supported" bit
         }
         supported = sup
         if (sup.isEmpty() && ObdDecoder.carNotResponding(first)) return CarInfo(null, volts, null, sup, null, carResponding = false)
-        val protocol = runCatching { ObdDecoder.protocolName(send("ATDP", 2000)) }.getOrNull()
-        val status = if (sup.isEmpty() || 0x01 in sup) runCatching { ObdDecoder.decodeStatus(send("0101", 3000)) }.getOrNull() else null
-        val vin = runCatching { ObdDecoder.decodeVin(send("0902", 6000)) }.getOrNull()
+        val protocol = soft { ObdDecoder.protocolName(send("ATDP", 2000)) }.getOrNull()
+        val status = if (sup.isEmpty() || 0x01 in sup) soft { ObdDecoder.decodeStatus(send("0101", 3000)) }.getOrNull() else null
+        val vin = soft { ObdDecoder.decodeVin(send("0902", 6000)) }.getOrNull()
         return CarInfo(protocol, volts, status, sup, vin)
     }
 
@@ -178,38 +200,51 @@ class ElmClient(private val context: Context) : Closeable {
             listOf("ATSP3", "ATIIA10"), listOf("ATSP3", "ATIIA11"), listOf("ATSP3", "ATIB96"), listOf("ATSP4", "ATIB96"),
         )
         for (v in variants) {
-            runCatching { send("ATD", 2000); send("ATE0", 1500); send("ATS0", 1500); send("ATH1", 1500) }
-            v.forEach { runCatching { send(it, 2000) } }
-            val r = runCatching { send("0100", 8000) }.getOrDefault("")
-            if (ObdDecoder.decodeSupported(r).isNotEmpty()) { runCatching { send("ATH0", 1500) }; return r }
+            soft { send("ATD", 2000); send("ATE0", 1500); send("ATS0", 1500); send("ATH1", 1500) }
+            v.forEach { soft { send(it, 2000) } }
+            val r = soft { send("0100", 8000) }.getOrDefault("")
+            if (ObdDecoder.decodeSupported(r).isNotEmpty()) { soft { send("ATH0", 1500) }; return r }
             if (!ObdDecoder.carNotResponding(r)) continue
             // Mode 01 refused: does the ECU answer manufacturer diagnostics at all? (logged only)
-            listOf("1081", "2101").forEach { cmd -> runCatching { send(cmd, 5000) } }
+            listOf("1081", "2101").forEach { cmd -> soft { send(cmd, 5000) } }
         }
         return null
     }
 
-    suspend fun adapterVolts(): Double? = runCatching { ObdDecoder.decodeAdapterVoltage(send("ATRV", 2000)) }.getOrNull()
+    suspend fun adapterVolts(): Double? =
+        try { ObdDecoder.decodeAdapterVoltage(send("ATRV", 2000)) } catch (e: TimeoutCancellationException) { null }
 
-    suspend fun send(cmd: String, timeoutMs: Long = 4000): String = withContext(Dispatchers.IO) {
-        val l = link ?: error("not connected")
-        withTimeout(timeoutMs) {
-            l.write("$cmd\r".toByteArray())
-            val sb = StringBuilder()
-            val buf = ByteArray(1024) // usb-serial needs at least one max-size USB packet (512 on high-speed chips)
-            var done = false
-            while (isActive && !done) {
-                val n = l.read(buf, 50)
-                if (n <= 0) { delay(10); continue }
-                for (i in 0 until n) {
-                    val c = (buf[i].toInt() and 0xFF).toChar()
-                    if (c == '>') { done = true; break }
-                    sb.append(c)
+    suspend fun send(cmd: String, timeoutMs: Long = 4000): String = lock.withLock { withContext(Dispatchers.IO) {
+        val l = link ?: throw AdapterLostException(null)
+        val buf = ByteArray(1024) // usb-serial needs at least one max-size USB packet (512 on high-speed chips)
+        try {
+            // Drop anything left from a command that timed out, so it isn't read as this reply.
+            var guard = 0
+            while (guard++ < 20 && l.read(buf, 5) > 0) Unit // 5 ms: 0 means "block forever" on USB
+            withTimeout(timeoutMs) {
+                l.write("$cmd\r".toByteArray())
+                val sb = StringBuilder()
+                var done = false
+                while (isActive && !done) {
+                    val n = l.read(buf, 50)
+                    if (n < 0) throw AdapterLostException(null)
+                    if (n == 0) { delay(10); continue }
+                    for (i in 0 until n) {
+                        val c = (buf[i].toInt() and 0xFF).toChar()
+                        if (c == '>') { done = true; break }
+                        sb.append(c)
+                    }
                 }
-            }
-            sb.toString().trim()
+                sb.toString().trim()
+            }.also { silentTimeouts = 0 }
+        } catch (e: TimeoutCancellationException) {
+            if (++silentTimeouts >= 4) { silentTimeouts = 0; throw AdapterLostException(e) }
+            throw e
+        } catch (e: java.io.IOException) {
+            if (e is AdapterLostException) throw e
+            throw AdapterLostException(e)
         }.also { if (com.garidoctor.app.BuildConfig.DEBUG) android.util.Log.d("ELM", "$cmd -> ${it.replace("\r", " | ")}") }
-    }
+    } }
 
     /** Sends [cmd]; throws [CarNotRespondingException] if the adapter says the car didn't answer. */
     private suspend fun ask(cmd: String, timeoutMs: Long): String =
@@ -218,11 +253,24 @@ class ElmClient(private val context: Context) : Closeable {
     suspend fun readCodes(dict: Map<String, DtcInfo>): List<DiagnosticTroubleCode> = ObdDecoder.decodeDtcs(ask("03", 8000), dict)
     /** Faults seen once but not yet confirmed; they often explain a problem before the light comes on. */
     suspend fun readPending(dict: Map<String, DtcInfo>): List<DiagnosticTroubleCode> =
-        runCatching { ObdDecoder.decodeDtcs(ask("07", 8000), dict, responseByte = 0x47) }.getOrDefault(emptyList())
-    suspend fun clearCodes() { send("04") }
-    suspend fun readLive(): List<LiveData> = ObdDecoder.livePidsFor(supported).mapNotNull { pid -> runCatching { ObdDecoder.decodeLive(send(pid, 2000)) }.getOrNull() }
+        soft { ObdDecoder.decodeDtcs(ask("07", 8000), dict, responseByte = 0x47) }.getOrDefault(emptyList())
+    /** Clears stored codes and the check-engine light. Throws unless the car confirms with "44". */
+    suspend fun clearCodes() {
+        val r = ask("04", 8000)
+        if (!ObdDecoder.clearConfirmed(r)) throw ClearRefusedException(r)
+    }
 
-    override fun close() { runCatching { link?.close() }; link = null; supported = emptySet() }
+    /**
+     * One pass of live data. [full] = every supported reading; otherwise only the fast-changing ones
+     * (RPM, speed, load…), so gauges refresh about once a second even on slow K-line cars.
+     * A reading the car skips is left out; a lost adapter throws [AdapterLostException].
+     */
+    suspend fun readLive(full: Boolean = true): List<LiveData> =
+        ObdDecoder.livePidsFor(supported).filter { full || it in ObdDecoder.FAST_PIDS }.mapNotNull { pid ->
+            try { ObdDecoder.decodeLive(send(pid, 2000)) } catch (e: TimeoutCancellationException) { null }
+        }
+
+    override fun close() { runCatching { link?.close() }; link = null; supported = emptySet(); silentTimeouts = 0 }
 
     companion object { val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB") }
 }

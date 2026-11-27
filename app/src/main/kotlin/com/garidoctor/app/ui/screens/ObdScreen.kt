@@ -32,8 +32,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.garidoctor.app.GariDoctorApp
 import com.garidoctor.app.data.VoltageEntity
 import com.garidoctor.app.data.today
+import com.garidoctor.app.obd.AdapterLostException
 import com.garidoctor.app.obd.BleElm
 import com.garidoctor.app.obd.CarInfo
+import com.garidoctor.app.obd.CarNotRespondingException
+import com.garidoctor.app.obd.ClearRefusedException
 import com.garidoctor.app.obd.ElmClient
 import com.garidoctor.app.obd.UsbElm
 import com.garidoctor.app.obd.WifiElm
@@ -97,6 +100,8 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
     var connected by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var errorTitle by remember { mutableStateOf("") }
+    var confirmClear by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<CarInfo?>(null) }
     var codes by remember { mutableStateOf<List<DiagnosticTroubleCode>?>(null) }
     var pending by remember { mutableStateOf<List<DiagnosticTroubleCode>>(emptyList()) }
@@ -117,6 +122,31 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
         return true
     }
 
+    /** Plain-language error for anything the adapter or car throws; never a raw socket message. */
+    fun explain(e: Throwable): String = when (e) {
+        is AdapterLostException -> lang.pick("The connection to the scanner dropped. Check it's still plugged in and the phone is near the car, then reconnect.",
+            "স্ক্যানারের সংযোগ বিচ্ছিন্ন হয়েছে। স্ক্যানার লাগানো আছে ও ফোন গাড়ির কাছে আছে কিনা দেখে আবার যুক্ত করুন।")
+        is CarNotRespondingException -> lang.pick("The car didn't answer. Turn the ignition ON (or start the engine) and try again.",
+            "গাড়ি সাড়া দেয়নি। চাবি ON করুন (বা ইঞ্জিন চালু করুন) এবং আবার চেষ্টা করুন।")
+        is ClearRefusedException -> lang.pick("The car didn't clear the codes. Switch the engine OFF, keep the ignition ON, and try again.",
+            "গাড়ি কোড মোছেনি। ইঞ্জিন বন্ধ করে চাবি ON রেখে আবার চেষ্টা করুন।")
+        is SecurityException -> lang.pick("Bluetooth permission is needed to talk to the scanner.", "স্ক্যানারের সাথে কথা বলতে ব্লুটুথ অনুমতি দরকার।")
+        is kotlinx.coroutines.TimeoutCancellationException -> lang.pick("The scanner didn't reply in time. Turn the ignition ON, unplug and replug the scanner, then try again.",
+            "স্ক্যানার সময়মতো উত্তর দেয়নি। চাবি ON করুন, স্ক্যানার খুলে আবার লাগান, তারপর চেষ্টা করুন।")
+        is IllegalStateException -> e.message ?: lang.pick("Something went wrong.", "কিছু একটা সমস্যা হয়েছে।")
+        else -> lang.pick("Couldn't reach the scanner. Make sure it's plugged in, the ignition is ON, and no other OBD app is connected to it.",
+            "স্ক্যানারে পৌঁছানো যায়নি। স্ক্যানার লাগানো আছে, চাবি ON আছে এবং অন্য কোনো OBD অ্যাপ যুক্ত নেই তা নিশ্চিত করুন।")
+    }
+    fun fail(title: String, e: Throwable) { errorTitle = title; error = explain(e) }
+    /** The adapter vanished mid-session: stop live data, keep what was read, and offer Reconnect. */
+    fun lost(e: Throwable) {
+        liveOn = false
+        if (monitor.samples >= 30 && !saved) saveCheck()
+        client.close(); connected = null; info = null; live = emptyList()
+        fail(lang.pick("Scanner disconnected", "স্ক্যানার বিচ্ছিন্ন"), e)
+    }
+    fun failOrLost(title: String, e: Throwable) = if (e is AdapterLostException) lost(e) else fail(title, e)
+
     /** Connect with [open], remember the adapter, then ask the car what it supports. */
     fun connect(name: String, key: String, open: suspend () -> Unit) {
         busy = lang.pick("Connecting to $name…", "$name এর সাথে যুক্ত হচ্ছে…"); error = null
@@ -127,7 +157,8 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                 busy = lang.pick("Talking to the car…", "গাড়ির সাথে কথা হচ্ছে…")
                 info = client.probe()
             }.onSuccess { connected = name }
-                .onFailure { client.close(); error = lang.pick("Could not connect: ${it.message}", "কানেক্ট হয়নি: ${it.message}") }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException && it !is kotlinx.coroutines.TimeoutCancellationException) throw it
+                    client.close(); fail(lang.pick("Couldn't connect", "কানেক্ট হয়নি"), it) }
             busy = null
         }
     }
@@ -171,14 +202,29 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
         if (!liveOn) { if (monitor.samples >= 30) saveCheck(); return@LaunchedEffect }
         monitor = LiveMonitor(profile); saved = false; verdicts = emptyMap()
         var pass = 0
-        while (liveOn && isActive) {
-            live = runCatching { client.readLive() }.getOrDefault(live)
-            if (pass++ % 5 == 0) client.adapterVolts()?.let { liveVolts = it }
-            verdicts = monitor.feed(live.associate { it.pid to it.value }, liveVolts, System.currentTimeMillis()).associateBy { it.key }
-            delay(1000)
-        }
+        try {
+            while (liveOn && isActive) {
+                // Gauges (RPM, speed, load) every pass; temperatures, trims and voltage every 5th.
+                val full = pass++ % 5 == 0
+                val fresh = client.readLive(full)
+                if (fresh.isNotEmpty()) live = (live.associateBy { it.pid } + fresh.associateBy { it.pid }).values
+                    .sortedBy { com.garidoctor.core.obd.ObdDecoder.LIVE_PIDS.indexOf("01" + it.pid) }
+                if (full) client.adapterVolts()?.let { liveVolts = it }
+                verdicts = monitor.feed(live.associate { it.pid to it.value }, liveVolts, System.currentTimeMillis()).associateBy { it.key }
+                delay(if (full) 500 else 250)
+            }
+        } catch (e: AdapterLostException) { lost(e) }
     }
     DisposableEffect(Unit) { onDispose { if (monitor.samples >= 30 && !saved) vm.saveLiveCheck(id, monitor.summary(System.currentTimeMillis())) } }
+    // Keep the display on while a scanner is connected: people read it from the driver's seat.
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(connected) { view.keepScreenOn = connected != null; onDispose { view.keepScreenOn = false } }
+    // Bluetooth switched off: the paired list would just look empty, so ask to turn it on.
+    var btOn by remember { mutableStateOf(client.isEnabled) }
+    val enableBt = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        btOn = client.isEnabled
+        if (btOn && btGranted) bonded = runCatching { client.bondedDevices() }.getOrDefault(emptyList())
+    }
 
     Screen(t("OBD scan", "OBD স্ক্যান"), onBack, actions = {
         if (connected != null) TextButton(onClick = { liveOn = false; if (monitor.samples >= 30) saveCheck(); client.close(); connected = null; info = null; codes = null; pending = emptyList(); live = emptyList() }) {
@@ -187,7 +233,7 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
     }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(Spacing.gutter, Spacing.s, Spacing.gutter, Spacing.xxl), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
             busy?.let { msg -> item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Text(msg) } } }
-            error?.let { item { StatusBanner(Icons.Default.ErrorOutline, Tone.BAD, t("Couldn't connect", "কানেক্ট হয়নি"), it) } }
+            error?.let { item { StatusBanner(Icons.Default.ErrorOutline, Tone.BAD, errorTitle, it) } }
 
             if (connected == null) {
                 if (last != null && busy == null) item {
@@ -227,6 +273,11 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                 when (link) {
                     Link.BLUETOOTH -> {
                         if (!btGranted) item { Button(onClick = { btLauncher.launch(btPerms) }) { Text(t("Allow Bluetooth", "ব্লুটুথ অনুমতি দিন")) } }
+                        else if (!btOn) item {
+                            Button(onClick = { runCatching { enableBt.launch(android.content.Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE)) } }) {
+                                Icon(Icons.Default.Bluetooth, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Turn on Bluetooth", "ব্লুটুথ চালু করুন"))
+                            }
+                        }
                         else if (bonded.isEmpty()) item { Text(t("No paired devices. Pair the dongle first.", "কোনো পেয়ার করা ডিভাইস নেই। আগে ডঙ্গল পেয়ার করুন।")) }
                         items(bonded, key = { "bt" + it.address }) { d ->
                             AdapterRow(Icons.Default.Bluetooth, d.name ?: d.address, d.address, enabled = busy == null) { connectBt(d) }
@@ -314,9 +365,17 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                                 Button(enabled = busy == null && talking, onClick = {
                                     busy = lang.pick("Reading fault codes…", "ফল্ট কোড পড়া হচ্ছে…")
                                     scope.launch {
-                                        runCatching { client.readCodes(dict) }.onSuccess { codes = it; vm.replaceFaultCodes(id, it.map { c -> c.code }) }.onFailure { error = it.message }
-                                        pending = client.readPending(dict).filter { p -> codes?.none { it.code == p.code } ?: true }
-                                        busy = null
+                                        error = null
+                                        try {
+                                            val stored = client.readCodes(dict)
+                                            codes = stored; vm.replaceFaultCodes(id, stored.map { c -> c.code })
+                                            pending = client.readPending(dict).filter { p -> stored.none { it.code == p.code } }
+                                        } catch (e: kotlinx.coroutines.CancellationException) {
+                                            if (e !is kotlinx.coroutines.TimeoutCancellationException) throw e
+                                            fail(lang.pick("Couldn't read fault codes", "ফল্ট কোড পড়া যায়নি"), e)
+                                        } catch (e: Exception) {
+                                            failOrLost(lang.pick("Couldn't read fault codes", "ফল্ট কোড পড়া যায়নি"), e)
+                                        } finally { busy = null }
                                     }
                                 }) { Text(t("Read fault codes", "ফল্ট কোড পড়ুন")) }
                                 OutlinedButton(enabled = talking, onClick = { if (vm.allowed(ProFeature.LIVE_OBD_GRAPHS)) liveOn = !liveOn else showPro = true }) {
@@ -349,7 +408,7 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                     items(list, key = { "s" + it.code }) { c -> CodeCard(c, pendingCode = false) }
                     items(pending, key = { "p" + it.code }) { c -> CodeCard(c, pendingCode = true) }
                     if (list.isNotEmpty()) item {
-                        OutlinedButton(onClick = { scope.launch { runCatching { client.clearCodes() }; codes = emptyList(); pending = emptyList(); vm.replaceFaultCodes(id, emptyList()) } }) {
+                        OutlinedButton(enabled = busy == null, onClick = { confirmClear = true }) {
                             Text(t("Clear codes (after repair)", "কোড মুছুন (মেরামতের পর)"))
                         }
                     }
@@ -392,6 +451,32 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
         }
     }
     if (showPro) ProDialog(vm, t("Live OBD graphs are a Pro feature.", "লাইভ OBD গ্রাফ প্রো ফিচার।")) { showPro = false }
+    if (confirmClear) AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        icon = { Icon(Icons.Default.DeleteSweep, null) },
+        title = { Text(t("Clear fault codes?", "ফল্ট কোড মুছবেন?")) },
+        text = { Text(t("Only do this after the problem is repaired. It turns off the check-engine light and resets the car's readiness tests (a roadworthiness test may fail until you've driven a few days).\n\nSwitch the engine OFF and keep the ignition ON.",
+            "সমস্যা মেরামতের পরেই এটি করুন। এতে চেক-ইঞ্জিন লাইট বন্ধ হবে এবং গাড়ির রেডিনেস টেস্ট রিসেট হবে (কয়েক দিন চালানোর আগে ফিটনেস পরীক্ষায় সমস্যা হতে পারে)।\n\nইঞ্জিন বন্ধ করুন, চাবি ON রাখুন।")) },
+        confirmButton = {
+            Button(onClick = {
+                confirmClear = false; liveOn = false
+                busy = lang.pick("Clearing codes…", "কোড মোছা হচ্ছে…"); error = null
+                scope.launch {
+                    try {
+                        client.clearCodes()
+                        codes = emptyList(); pending = emptyList(); vm.replaceFaultCodes(id, emptyList())
+                        android.widget.Toast.makeText(ctx, lang.pick("Codes cleared", "কোড মোছা হয়েছে"), android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        if (e !is kotlinx.coroutines.TimeoutCancellationException) throw e
+                        fail(lang.pick("Codes not cleared", "কোড মোছা হয়নি"), e)
+                    } catch (e: Exception) {
+                        failOrLost(lang.pick("Codes not cleared", "কোড মোছা হয়নি"), e)
+                    } finally { busy = null }
+                }
+            }) { Text(t("Clear codes", "কোড মুছুন")) }
+        },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(t("Cancel", "বাতিল")) } },
+    )
 }
 
 @Composable

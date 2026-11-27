@@ -10,7 +10,7 @@
 ┌───────────────────────────── core (JVM) ─────────────────────────────┐
 │ TemplateRegistry  MaintenanceScheduler  HealthScoreEngine            │
 │ FuelAnalyzer  SymptomTree/Session  ObdDecoder  OdometerParser        │
-│ DocumentExpiry  BatteryHealth  VehiclePassport  Fleet  ProCodes      │
+│ DocumentExpiry  ProCodes      │
 │ VehicleDoctor.checkup(template, records, today) → Checkup            │
 └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -116,5 +116,5 @@ All child tables cascade on vehicle delete. Dates are `LocalDate.toEpochDay()` (
 ## Monetisation plumbing
 - `ProBilling`: Play Billing 7, one-time in-app product, restores purchases on start, acknowledges new ones.
 - `ProCodes`: offline promo codes (`./gradlew :core:proCodes`).
-- `Ads`: AdMob banner on home + rewarded ad → one free passport. Never shown to Pro users.
+- `Ads`: AdMob banner on home + rewarded ad → one extra AI read. Never shown to Pro users.
 - Sponsored tips: Remote Config `sponsor_<PartCategory>` shown next to due parts, labelled "Sponsored".

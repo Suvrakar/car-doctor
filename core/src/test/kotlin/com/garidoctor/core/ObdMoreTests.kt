@@ -72,3 +72,28 @@ class CarNotRespondingTests {
             .forEach { assertFalse(ObdDecoder.carNotResponding(it), it) }
     }
 }
+
+/** Fault-code replies as real cars send them: several lines, several ECUs, CAN multi-frame. */
+class DtcMessageTests {
+    private fun codes(raw: String, rb: Int = 0x43) = com.garidoctor.core.obd.ObdDecoder.decodeDtcs(raw, responseByte = rb).map { it.code }
+
+    @Test fun kLineEcuWithFiveCodesSendsTwoLines() =
+        assertEquals(listOf("P0133", "P0134", "P0135", "P0300", "P0171"), codes("43 01 33 01 34 01 35\r\n43 03 00 01 71 00 00\r\n>"))
+
+    @Test fun twoCanEcusEachAnswer() =
+        assertEquals(listOf("P0171", "P0700"), codes("43 01 01 71\r\n43 01 07 00"))
+
+    @Test fun canMultiFrameIsJoined() =
+        assertEquals(listOf("P0133", "P0134", "P0135", "P0136"), codes("00A\r\n0: 43 04 01 33 01 34\r\n1: 01 35 01 36 00 00 00"))
+
+    @Test fun oneEcuNoDataAnotherWithCodes() =
+        assertEquals(listOf("P0420"), codes("NO DATA\r\n43 01 04 20"))
+
+    @Test fun canZeroCodes() = assertTrue(codes("43 00").isEmpty())
+
+    @Test fun clearIsConfirmedOnlyBy44() {
+        assertTrue(com.garidoctor.core.obd.ObdDecoder.clearConfirmed("44\r\n>"))
+        assertFalse(com.garidoctor.core.obd.ObdDecoder.clearConfirmed("7F 04 22"))
+        assertFalse(com.garidoctor.core.obd.ObdDecoder.clearConfirmed("NO DATA"))
+    }
+}

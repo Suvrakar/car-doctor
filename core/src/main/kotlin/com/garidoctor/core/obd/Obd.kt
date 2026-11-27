@@ -46,23 +46,53 @@ object ObdDecoder {
     }
 
     /**
-     * Decode a fault-code response: mode 03 stored ("43 01 33 00 00 00 00"), mode 07 pending
-     * (0x47) or mode 0A permanent (0x4A), chosen by [responseByte].
+     * Splits an adapter reply into messages (headers off). A CAN multi-frame reply ("00A" length
+     * line, then "0: …", "1: …") is joined into one message; any other line is a message of its own,
+     * which is how several ECUs, or a K-line ECU with more than three codes, answer.
      */
-    fun decodeDtcs(raw: String, dictionary: Map<String, DtcInfo> = emptyMap(), responseByte: Int = 0x43): List<DiagnosticTroubleCode> {
-        if (raw.contains("NO DATA", ignoreCase = true)) return emptyList()
-        val b = bytes(raw)
-        val start = b.indexOf(responseByte)
-        if (start < 0) return emptyList()
-        var data = b.drop(start + 1)
-        // CAN responses include a count byte after 0x43 when the payload length is odd.
-        if (data.size % 2 == 1) data = data.drop(1)
-        return data.chunked(2).filter { it.size == 2 && (it[0] != 0 || it[1] != 0) }.map { (a, c) ->
-            val letter = "PCBU"[(a shr 6) and 0x3]
-            val code = letter + ((a shr 4) and 0x3).toString() + "%01X".format(a and 0xF) + "%02X".format(c)
-            DiagnosticTroubleCode(code, dictionary[code])
-        }.distinctBy { it.code }
+    internal fun messages(raw: String): List<List<Int>> {
+        val out = ArrayList<List<Int>>()
+        var frames: MutableList<Int>? = null
+        var length = -1 // from the "00A" line: payload bytes, so the last frame's padding can be cut
+        fun flush() { frames?.let { out += if (length > 0) it.take(length) else it }; frames = null; length = -1 }
+        fun hex(s: String): List<Int>? = s.replace(" ", "").takeIf { it.isNotEmpty() && it.length % 2 == 0 && it.all { c -> c.isDigit() || c.uppercaseChar() in 'A'..'F' } }
+            ?.chunked(2)?.map { it.toInt(16) }
+        raw.replace(">", "").replace("SEARCHING...", "").lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { line ->
+            val frame = Regex("""^([0-9A-Fa-f]):\s*(.*)$""").find(line)
+            when {
+                frame != null -> {
+                    if (frames == null || (frame.groupValues[1] == "0" && frames!!.isNotEmpty())) { val keep = length; flush(); length = keep; frames = ArrayList() }
+                    hex(frame.groupValues[2])?.let { frames!!.addAll(it) }
+                }
+                Regex("""^[0-9A-Fa-f]{3}$""").matches(line) -> { flush(); length = line.toInt(16); frames = ArrayList() }
+                else -> { flush(); hex(line)?.let { out += it } }
+            }
+        }
+        flush()
+        return out
     }
+
+    /**
+     * Decode a fault-code response: mode 03 stored ("43 01 33 00 00 00 00"), mode 07 pending
+     * (0x47) or mode 0A permanent (0x4A), chosen by [responseByte]. Each message is decoded on its
+     * own: CAN replies carry a code-count byte after the mode byte (odd length), K-line ones don't.
+     */
+    fun decodeDtcs(raw: String, dictionary: Map<String, DtcInfo> = emptyMap(), responseByte: Int = 0x43): List<DiagnosticTroubleCode> =
+        // "NO DATA" lines aren't hex, so they drop out; another ECU on the same bus may still have codes.
+        messages(raw).flatMap { msg ->
+            val start = msg.indexOf(responseByte)
+            if (start < 0) return@flatMap emptyList()
+            var data = msg.drop(start + 1)
+            if (data.size % 2 == 1) data = data.drop(1)
+            data.chunked(2).filter { it.size == 2 && (it[0] != 0 || it[1] != 0) }.map { (a, c) ->
+                val letter = "PCBU"[(a shr 6) and 0x3]
+                val code = letter + ((a shr 4) and 0x3).toString() + "%01X".format(a and 0xF) + "%02X".format(c)
+                DiagnosticTroubleCode(code, dictionary[code])
+            }
+        }.distinctBy { it.code }
+
+    /** True when the adapter confirms a mode 04 clear ("44"). */
+    fun clearConfirmed(raw: String): Boolean = messages(raw).any { it.firstOrNull() == 0x44 }
 
     /** Decode a single mode-01 response ("41 0C 1A F8" → RPM 1726). */
     fun decodeLive(raw: String): LiveData? {
@@ -118,6 +148,9 @@ object ObdDecoder {
     /** The live-data requests worth sending to a car that reported [supported] (all of them if unknown). */
     fun livePidsFor(supported: Set<Int>): List<String> =
         if (supported.isEmpty()) LIVE_PIDS else LIVE_PIDS.filter { it.substring(2).toInt(16) in supported }
+
+    /** Readings that change second to second; the rest (temperatures, trims, levels) are read less often. */
+    val FAST_PIDS = setOf("010C", "010D", "0104", "0111", "010B", "0110", "010E")
 
     /** Mode 01 PID 01 ("41 01 83 07 65 04"): bit 7 of A is the check-engine light, bits 0–6 the code count. */
     fun decodeStatus(raw: String): MonitorStatus? {
