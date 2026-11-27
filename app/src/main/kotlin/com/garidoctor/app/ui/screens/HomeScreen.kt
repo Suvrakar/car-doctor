@@ -216,39 +216,38 @@ private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, sub
 }
 
 /**
- * The card's top: the owner's photo of this exact vehicle with the name over a dark scrim, or,
- * until there is one, a tinted panel with the vehicle-type illustration and an "Add photo" button.
+ * The card's top: a real photo with the name over a dark scrim. The owner's own photo when they've
+ * added one; until then a sample photo of the same model (or vehicle type), marked as a sample.
  */
 @Composable
 private fun VehicleHeader(v: VehicleEntity, subtitle: String, onPhoto: () -> Unit) {
-    val photo = rememberVehiclePhoto(v.photoPath)
+    val image = rememberVehicleImage(v)
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    Box(Modifier.fillMaxWidth().aspectRatio(2f).clip(shape)) {
-        if (photo != null) {
-            androidx.compose.foundation.Image(photo, v.nickname, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    val white = androidx.compose.ui.graphics.Color.White
+    Box(Modifier.fillMaxWidth().aspectRatio(2f).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        if (image != null) {
+            androidx.compose.foundation.Image(image.bitmap, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
             Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                0.45f to androidx.compose.ui.graphics.Color.Transparent, 1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f))))
+                0.35f to androidx.compose.ui.graphics.Color.Transparent, 1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f))))
         } else {
-            val cs = MaterialTheme.colorScheme
-            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(cs.primaryContainer, cs.surfaceContainerHighest))))
-            Icon(vehicleIcon(v.templateId), null, tint = cs.primary.copy(alpha = 0.18f),
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = Spacing.l, top = Spacing.xl).size(104.dp))
+            Icon(vehicleIcon(v.templateId), null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+                modifier = Modifier.align(Alignment.Center).size(88.dp))
         }
-        val fg = if (photo != null) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface
-        Column(Modifier.align(Alignment.BottomStart).padding(Spacing.l).fillMaxWidth(0.8f)) {
+        val fg = if (image != null) white else MaterialTheme.colorScheme.onSurface
+        Column(Modifier.align(Alignment.BottomStart).padding(Spacing.l).fillMaxWidth(0.85f)) {
             Text(v.nickname, style = MaterialTheme.typography.headlineSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (photo != null) {
-            FilledTonalIconButton(onClick = onPhoto, modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.s),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f), contentColor = androidx.compose.ui.graphics.Color.White)) {
-                Icon(Icons.Default.PhotoCamera, t("Change photo", "ছবি বদলান"))
-            }
-        } else {
-            FilledTonalButton(onClick = onPhoto, modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.m),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
-                Icon(Icons.Default.AddAPhoto, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Add photo", "ছবি যোগ"))
-            }
+        if (image != null && !image.own) {
+            Text(t("Sample photo", "নমুনা ছবি"), style = MaterialTheme.typography.labelSmall, color = white,
+                modifier = Modifier.align(Alignment.TopStart).padding(Spacing.m)
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp))
+        }
+        FilledTonalIconButton(onClick = onPhoto, modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.s),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f), contentColor = white)) {
+            Icon(if (image?.own == true) Icons.Default.PhotoCamera else Icons.Default.AddAPhoto,
+                if (image?.own == true) t("Change photo", "ছবি বদলান") else t("Add your photo", "আপনার ছবি যোগ করুন"))
         }
     }
 }

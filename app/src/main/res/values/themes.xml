@@ -10,5 +10,5 @@
         <item name="postSplashScreenTheme">@style/Theme.GariDoctor</item>
     </style>
     <color name="bg">#FFF7F8F6</color>
-    <color name="brand">#FF0E7C66</color>
+    <color name="brand">#FF0F2F28</color>
 </resources>

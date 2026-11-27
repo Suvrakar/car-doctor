@@ -64,6 +64,42 @@ object VehiclePhotos {
     }.getOrNull()
 
     fun delete(path: String?) { path?.let { runCatching { File(it).delete() } } }
+
+    // ── Sample photos: real, freely licensed photos (assets/vehicles, credited in Settings) ──
+    @Volatile private var bundled: Set<String>? = null
+    private fun bundled(context: Context): Set<String> = bundled ?: (context.assets.list("vehicles").orEmpty()
+        .filter { it.endsWith(".webp") }.map { it.removeSuffix(".webp") }.toSet()).also { bundled = it }
+
+    /** The model's own sample photo if there is one, else its vehicle type's, else null. */
+    fun sampleKey(context: Context, v: VehicleEntity): String? {
+        val have = bundled(context)
+        return listOfNotNull(v.modelPresetId, v.templateId, "car".takeIf { v.templateId == "other" }).firstOrNull { it in have }
+    }
+
+    fun loadSample(context: Context, key: String): ImageBitmap? = runCatching {
+        context.assets.open("vehicles/$key.webp").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+    }.getOrNull()
+
+    data class Credit(val title: String, val artist: String, val license: String, val page: String)
+    fun credits(context: Context): List<Credit> = runCatching {
+        val arr = org.json.JSONArray(context.assets.open("vehicles/credits.json").bufferedReader().readText())
+        (0 until arr.length()).map { i -> arr.getJSONObject(i).let { Credit(it.getString("title"), it.getString("artist"), it.getString("license"), it.getString("page")) } }
+    }.getOrDefault(emptyList())
+}
+
+/** What the card shows: the owner's photo, else a sample photo of the model or type. */
+class VehicleImage(val bitmap: ImageBitmap, val own: Boolean)
+
+@Composable
+fun rememberVehicleImage(v: VehicleEntity): VehicleImage? {
+    val ctx = LocalContext.current
+    val state = produceState<VehicleImage?>(null, v.photoPath, v.modelPresetId, v.templateId) {
+        value = withContext(Dispatchers.IO) {
+            v.photoPath?.let { VehiclePhotos.load(it) }?.let { VehicleImage(it, own = true) }
+                ?: VehiclePhotos.sampleKey(ctx, v)?.let { VehiclePhotos.loadSample(ctx, it) }?.let { VehicleImage(it, own = false) }
+        }
+    }
+    return state.value
 }
 
 /** Loads a vehicle photo off the main thread; null while loading or if there's none. */

@@ -152,6 +152,8 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
             item {
                 SettingsGroup {
                     NavRow(Icons.Outlined.Info, "OBD2: Car Doctor AI", t("Version ${BuildConfig.VERSION_NAME}", "সংস্করণ ${BuildConfig.VERSION_NAME}"), chevron = false) {}
+                    RowDivider()
+                    NavRow(Icons.Outlined.PhotoLibrary, t("Photo credits", "ছবির কৃতিত্ব"), t("Sample vehicle photos", "নমুনা গাড়ির ছবি")) { sheet = Sheet.CREDITS }
                 }
             }
         }
@@ -175,11 +177,12 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
             t("Your vehicles, logs and photos stay on this phone. Nothing is uploaded unless you turn on cloud backup or use cloud AI.\n\nDiagnoses and fault-code explanations are possible causes only. Always confirm with a mechanic.",
                 "আপনার গাড়ি, লগ ও ছবি এই ফোনেই থাকে। ক্লাউড ব্যাকআপ বা ক্লাউড AI চালু না করলে কিছুই আপলোড হয় না।\n\nরোগনির্ণয় ও ফল্ট কোডের ব্যাখ্যা শুধু সম্ভাব্য কারণ। সবসময় মেকানিক দিয়ে নিশ্চিত হোন।")) { sheet = null }
         Sheet.BACKUP -> BackupSheet(vm) { sheet = null }
+        Sheet.CREDITS -> CreditsDialog { sheet = null }
         null -> Unit
     }
 }
 
-private enum class Sheet { LANGUAGE, PRO, THEME, STYLE, PERF, ACCENT, AI_INFO, PRIVACY, BACKUP }
+private enum class Sheet { LANGUAGE, PRO, THEME, STYLE, PERF, ACCENT, AI_INFO, PRIVACY, BACKUP, CREDITS }
 
 private data class Choice(val key: String, val label: String, val detail: String? = null)
 private fun List<Choice>.label(key: String) = firstOrNull { it.key == key }?.label ?: first().label
@@ -435,5 +438,35 @@ private fun SheetRow(icon: ImageVector, title: String, summary: String?, enabled
         leadingContent = { RowIcon(icon) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(enabled = enabled, onClick = onClick).padding(horizontal = Spacing.s),
+    )
+}
+
+/** Attribution for the bundled sample photos (Wikimedia Commons, CC0 / CC BY / CC BY-SA; cropped and resized). */
+@Composable
+private fun CreditsDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val credits = remember { VehiclePhotos.credits(ctx) }
+    AlertDialog(
+        onDismissRequest = onDismiss, icon = { Icon(Icons.Outlined.PhotoLibrary, null) },
+        title = { Text(t("Photo credits", "ছবির কৃতিত্ব")) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                item {
+                    Text(t("Sample photos come from Wikimedia Commons. They were cropped and resized. Tap one to see its page and licence.",
+                        "নমুনা ছবিগুলো উইকিমিডিয়া কমন্স থেকে নেওয়া, কেটে ও ছোট করা হয়েছে। পাতা ও লাইসেন্স দেখতে ট্যাপ করুন।"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                items(credits.size) { i ->
+                    val c = credits[i]
+                    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable {
+                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(c.page)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }.padding(vertical = 4.dp)) {
+                        Text(c.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${c.artist} · ${c.license}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close", "বন্ধ")) } },
     )
 }

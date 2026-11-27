@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-colour version for Android 13+ themed icons and the notification icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="4.4" android:strokeLineJoin="round" android:pathData="M30.5,38 L77.5,38 C80.6,38 82.7,41 81.8,43.9 L75.6,64.6 C75,66.6 73.1,68 71,68 L37,68 C34.9,68 33,66.6 32.4,64.6 L26.2,43.9 C25.3,41 27.4,38 30.5,38 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="4.2"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M33,53 L45,53 L48.5,46.5 L53.5,60 L57.5,49 L60,53 L75,53" />
+</vector>
