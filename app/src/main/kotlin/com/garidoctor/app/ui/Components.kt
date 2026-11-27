@@ -17,10 +17,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CarRepair
+import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.CarRepair
+import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
@@ -218,7 +218,7 @@ fun MainNavBar(current: Tab, onSelect: (Tab) -> Unit) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = if (isSoft) 0.dp else 3.dp) {
         listOf(
             Triple(Tab.GARAGE, t("Garage", "গ্যারেজ"), Icons.Filled.DirectionsCar to Icons.Outlined.DirectionsCar),
-            Triple(Tab.MECHANICS, t("Mechanics", "মেকানিক"), Icons.Filled.CarRepair to Icons.Outlined.CarRepair),
+            Triple(Tab.MECHANICS, t("Nearby", "কাছাকাছি"), Icons.Filled.NearMe to Icons.Outlined.NearMe),
             Triple(Tab.SETTINGS, t("Settings", "সেটিংস"), Icons.Filled.Settings to Icons.Outlined.Settings),
         ).forEach { (tab, label, icons) ->
             NavigationBarItem(

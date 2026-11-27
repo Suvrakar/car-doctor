@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -85,115 +86,129 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
         loading = false
     }
     val featured = remember { vm.garages.filter { !it.sample } }
+    var area by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(here?.latitude?.let { "%.2f".format(it) }, here?.longitude?.let { "%.2f".format(it) }) {
+        here?.let { area = Nearby.areaName(it.latitude, it.longitude, english = lang != com.garidoctor.core.model.Lang.BN) }
+    }
+    var showAll by remember(kind) { mutableStateOf(false) }
+    fun refresh() { scope.launch { locating = true; currentLocation(ctx)?.let { here = it }; locating = false; retry++ } }
+    fun newPlace() { editing = SavedPlaceEntity(name = "", category = PlaceKind.MECHANIC.name, createdEpochDay = today()) }
 
-    Screen(t("Mechanics", "মেকানিক"), onBack, large = onBack == null, bottomBar = bottomBar,
-        fab = {
-            ExtendedFloatingActionButton(onClick = { editing = SavedPlaceEntity(name = "", category = PlaceKind.MECHANIC.name, createdEpochDay = today()) },
-                icon = { Icon(Icons.Default.PersonAdd, null) }, text = { Text(t("Save a mechanic", "মেকানিক সেভ করুন")) })
-        }) { pad ->
-        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(Spacing.gutter, Spacing.s, Spacing.gutter, 104.dp), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            // ── My mechanics ──
-            item { SectionHeader(t("My mechanics", "আমার মেকানিক")) }
-            if (saved.isEmpty()) item {
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    ListItem(
-                        headlineContent = { Text(t("Keep your trusted mechanics here", "বিশ্বস্ত মেকানিকদের এখানে রাখুন")) },
-                        supportingContent = { Text(t("Save their number and where they are. Call or get directions in one tap.", "নম্বর ও ঠিকানা সেভ করুন। এক ট্যাপে কল বা ম্যাপ।")) },
-                        leadingContent = { IconBadge(Icons.Default.Handyman, Tone.NEUTRAL) },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+    Screen(t("Nearby", "কাছাকাছি"), onBack, large = onBack == null, bottomBar = bottomBar,
+        actions = { if (hasLoc) IconButton(onClick = ::refresh, enabled = !locating) { Icon(Icons.Default.MyLocation, t("Refresh location", "লোকেশন রিফ্রেশ")) } }) { pad ->
+        LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = Spacing.xxl), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            // ── Where am I ──
+            if (hasLoc) item {
+                Row(Modifier.padding(horizontal = Spacing.gutter), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.NearMe, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(6.dp))
+                    Text(when {
+                        locating && here == null -> t("Finding your location…", "আপনার লোকেশন খোঁজা হচ্ছে…")
+                        area != null -> t("Near $area", "$area এর কাছে")
+                        else -> t("Around you", "আপনার আশেপাশে")
+                    }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            } else item {
-                GroupCard {
-                    saved.forEachIndexed { i, p ->
-                        if (i > 0) RowDivider()
-                        val kindOf = PlaceKind.of(p.category)
-                        val dist = if (here != null && p.lat != null && p.lng != null) Garages.distanceKm(here!!.latitude, here!!.longitude, p.lat, p.lng) else null
-                        PlaceRow(
-                            icon = kindOf.icon(), title = p.name,
-                            subtitle = listOfNotNull(kindOf.label.tr(), p.phone, dist?.let { km(it) }, p.note).joinToString(" · "),
-                            phone = p.phone, lat = p.lat, lng = p.lng,
-                            menu = { close ->
-                                DropdownMenuItem(text = { Text(t("Edit", "সম্পাদনা")) }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { close(); editing = p })
-                                DropdownMenuItem(text = { Text(t("Delete", "মুছুন")) }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { close(); deleting = p })
-                            })
+            }
+
+            // ── Saved: a horizontal row of compact cards, like Google Maps' saved places ──
+            item {
+                Row(Modifier.fillMaxWidth().padding(start = Spacing.gutter, end = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                    Text(t("Saved", "সেভ করা") + if (saved.isNotEmpty()) " · ${n(saved.size)}" else "", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = ::newPlace) { Icon(Icons.Default.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(t("Add", "যোগ")) }
+                }
+                if (saved.isEmpty()) {
+                    OutlinedCard(onClick = ::newPlace, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter)) {
+                        Row(Modifier.padding(Spacing.l), verticalAlignment = Alignment.CenterVertically) {
+                            IconBadge(Icons.Default.Handyman, Tone.NEUTRAL)
+                            Spacer(Modifier.width(Spacing.l))
+                            Column(Modifier.weight(1f)) {
+                                Text(t("Save your trusted mechanic", "আপনার বিশ্বস্ত মেকানিক সেভ করুন"), style = MaterialTheme.typography.titleSmall)
+                                Text(t("Number, place and a note. Call or get directions in one tap.", "নম্বর, ঠিকানা ও নোট। এক ট্যাপে কল বা ম্যাপ।"),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                } else {
+                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = Spacing.gutter), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        items(saved.size, key = { saved[it].id }) { i ->
+                            val p = saved[i]
+                            val dist = if (here != null && p.lat != null && p.lng != null) Garages.distanceKm(here!!.latitude, here!!.longitude, p.lat, p.lng) else null
+                            SavedCard(p, dist?.let { km(it) }, onEdit = { editing = p }, onDelete = { deleting = p })
+                        }
                     }
                 }
             }
 
-            // ── Nearby ──
-            item { SectionHeader(t("Nearby", "কাছাকাছি"), Modifier.padding(top = Spacing.s)) }
+            // ── Explore nearby ──
             item {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Text(t("Explore", "খুঁজুন"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = Spacing.gutter, top = Spacing.s))
+                Gap(Spacing.s)
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.gutter), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     PlaceKind.searchable.forEach { k ->
                         FilterChip(kind == k, { kind = k }, { Text(k.label.tr()) },
                             leadingIcon = { Icon(k.icon(), null, Modifier.size(FilterChipDefaults.IconSize)) })
                     }
                 }
             }
+            val shown = results.orEmpty().let { if (showAll) it else it.take(8) }
             when {
                 !hasLoc -> item {
-                    OutlinedCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.MyLocation, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(Spacing.m))
-                                Text(t("Find mechanics, fuel and service centres near you", "আপনার কাছের মেকানিক, ফুয়েল ও সার্ভিস সেন্টার খুঁজুন"), style = MaterialTheme.typography.titleSmall)
-                            }
-                            Text(t("Your location is only used to search nearby. It isn't saved or shared with anyone else.", "লোকেশন শুধু কাছাকাছি খুঁজতে ব্যবহার হয়। সেভ বা অন্য কারো সাথে শেয়ার করা হয় না।"),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Button(onClick = ::askLocation) { Text(t("Use my location", "আমার লোকেশন ব্যবহার করুন")) }
-                        }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.l), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        IconBadge(Icons.Default.NearMe, Tone.NEUTRAL, 56.dp)
+                        Text(t("See what's around you", "আশেপাশে কী আছে দেখুন"), style = MaterialTheme.typography.titleMedium)
+                        Text(t("Mechanics, fuel and CNG, service centres, tyres and car washes near you. Your location is used only for this search.",
+                            "কাছের মেকানিক, ফুয়েল ও সিএনজি, সার্ভিস সেন্টার, টায়ার ও কার ওয়াশ। লোকেশন শুধু এই খোঁজার জন্য ব্যবহার হয়।"),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Button(onClick = ::askLocation) { Icon(Icons.Default.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t("Use my location", "আমার লোকেশন ব্যবহার করুন")) }
                     }
                 }
-                here == null -> item { Progress(t("Finding your location…", "আপনার লোকেশন খোঁজা হচ্ছে…")) }
-                loading -> item { Progress(t("Searching nearby…", "কাছাকাছি খোঁজা হচ্ছে…")) }
+                here == null || loading -> items(4) { SkeletonRow() }
                 failed -> item {
-                    StatusBanner(Icons.Default.CloudOff, Tone.WARN, t("Couldn't search right now", "এখন খোঁজা যাচ্ছে না"),
-                        t("Check your internet, or open Google Maps below.", "ইন্টারনেট দেখুন, অথবা নিচে গুগল ম্যাপ খুলুন।"))
+                    Column(Modifier.padding(horizontal = Spacing.gutter)) {
+                        StatusBanner(Icons.Default.CloudOff, Tone.WARN, t("Couldn't search right now", "এখন খোঁজা যাচ্ছে না"),
+                            t("Check your internet, or open Google Maps below.", "ইন্টারনেট দেখুন, অথবা নিচে গুগল ম্যাপ খুলুন।"))
+                        TextButton(onClick = { retry++ }) { Text(t("Try again", "আবার চেষ্টা করুন")) }
+                    }
                 }
-                results.isNullOrEmpty() -> item {
+                shown.isEmpty() -> item {
                     Text(t("Nothing listed on the free map here yet. Google Maps usually has more.", "এখানে ফ্রি ম্যাপে এখনো কিছু নেই। গুগল ম্যাপে সাধারণত বেশি পাওয়া যায়।"),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Spacing.gutter))
                 }
-                else -> item {
-                    GroupCard {
-                        results!!.forEachIndexed { i, p ->
-                            if (i > 0) RowDivider()
-                            val name = p.name ?: p.kind.label.tr()
-                            PlaceRow(
-                                icon = p.kind.icon(), title = name,
-                                subtitle = listOfNotNull(km(p.distanceKm), if (p.cng) "CNG" else null, p.address, p.hours).joinToString(" · "),
-                                phone = p.phone, lat = p.lat, lng = p.lng,
-                                save = { editing = SavedPlaceEntity(name = name, phone = p.phone, category = p.kind.name, lat = p.lat, lng = p.lng, note = p.address, createdEpochDay = today()) })
+                else -> {
+                    items(shown.size, key = { "%.5f,%.5f".format(shown[it].lat, shown[it].lng) }) { i ->
+                        val p = shown[i]
+                        val name = p.name ?: p.kind.label.tr()
+                        val isSaved = saved.any { it.lat != null && it.lng != null && Garages.distanceKm(it.lat, it.lng, p.lat, p.lng) < 0.03 }
+                        ResultRow(p, name, isSaved = isSaved,
+                            onSave = { editing = SavedPlaceEntity(name = name, phone = p.phone, category = p.kind.name, lat = p.lat, lng = p.lng, note = p.address, createdEpochDay = today()) })
+                    }
+                    if (!showAll && results.orEmpty().size > shown.size) item {
+                        TextButton(onClick = { showAll = true }, modifier = Modifier.padding(horizontal = Spacing.s)) {
+                            Text(t("Show ${results!!.size - shown.size} more", "আরও ${n(results!!.size - shown.size)}টি দেখুন"))
                         }
                     }
                 }
             }
             item {
-                OutlinedButton(onClick = { Nearby.openGoogleMaps(ctx, kind, here?.latitude, here?.longitude) }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { Nearby.openGoogleMaps(ctx, kind, here?.latitude, here?.longitude) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter)) {
                     Icon(Icons.Outlined.Map, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
-                    Text(t("Search “${kind.label.en}” in Google Maps", "গুগল ম্যাপে “${kind.label.bn}” খুঁজুন"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(t("More in Google Maps", "গুগল ম্যাপে আরও দেখুন"))
                 }
             }
-            if (hasLoc && failed) item { TextButton(onClick = { retry++ }) { Text(t("Try again", "আবার চেষ্টা করুন")) } }
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Info, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.width(6.dp))
-                    Text(t("Nearby places: © OpenStreetMap contributors, via Photon. Check opening times by phone.", "কাছাকাছি স্থান: © OpenStreetMap অবদানকারী। খোলার সময় ফোনে জেনে নিন।"),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text(t("Map data © OpenStreetMap contributors. Check opening times by phone.", "ম্যাপ ডেটা © OpenStreetMap অবদানকারী। খোলার সময় ফোনে জেনে নিন।"),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
 
             // ── Featured (paid, verified listings from Remote Config) ──
             if (featured.isNotEmpty()) {
-                item { SectionHeader(t("Featured garages", "ফিচার্ড গ্যারেজ"), Modifier.padding(top = Spacing.s)) }
-                item {
-                    GroupCard {
-                        featured.forEachIndexed { i, g ->
-                            if (i > 0) RowDivider()
-                            PlaceRow(Icons.Default.Verified, g.name, listOfNotNull(g.area, here?.let { km(Garages.distanceKm(it.latitude, it.longitude, g.lat, g.lng)) }).joinToString(" · "),
-                                g.phone.ifBlank { null }, g.lat, g.lng)
-                        }
-                    }
+                item { Text(t("Featured garages", "ফিচার্ড গ্যারেজ"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = Spacing.gutter, top = Spacing.s)) }
+                items(featured.size) { i ->
+                    val g = featured[i]
+                    ResultRow(NearbyPlace(g.name, PlaceKind.MECHANIC, g.lat, g.lng, g.phone.ifBlank { null }, g.area, null, false,
+                        here?.let { Garages.distanceKm(it.latitude, it.longitude, g.lat, g.lng) } ?: -1.0), g.name, onSave = null, verified = g.verified)
                 }
             }
         }
@@ -214,36 +229,84 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
 @Composable
 private fun km(d: Double) = if (d < 1) t("${(d * 1000).toInt()} m", "${n((d * 1000).toInt())} মি") else t("%.1f km".format(d), "%.1f কিমি".format(d))
 
+/** A saved place as a compact card: icon, name, type and distance, then Call and Directions. */
 @Composable
-private fun Progress(text: String) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = Spacing.s)) {
-    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun SavedCard(p: SavedPlaceEntity, distance: String?, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val ctx = LocalContext.current
+    val kind = PlaceKind.of(p.category)
+    var menu by remember { mutableStateOf(false) }
+    Surface(onClick = onEdit, color = MaterialTheme.colorScheme.surfaceContainer, shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), modifier = Modifier.width(220.dp)) {
+        Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(kind.icon(), Tone.NEUTRAL, 36.dp)
+                Spacer(Modifier.weight(1f))
+                Box {
+                    IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.MoreVert, t("More", "আরও"), Modifier.size(20.dp)) }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text(t("Edit", "সম্পাদনা")) }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { menu = false; onEdit() })
+                        DropdownMenuItem(text = { Text(t("Delete", "মুছুন")) }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { menu = false; onDelete() })
+                    }
+                }
+            }
+            Gap(4.dp)
+            Text(p.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(kind.label.tr(), distance).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.note ?: p.phone ?: " ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Gap(Spacing.s)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                FilledTonalButton(onClick = { p.phone?.let { Places.call(ctx, it) } }, enabled = p.phone != null, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.height(36.dp)) {
+                    Icon(Icons.Default.Call, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(t("Call", "কল"))
+                }
+                OutlinedButton(onClick = { if (p.lat != null && p.lng != null) Places.directions(ctx, p.lat, p.lng, p.name) }, enabled = p.lat != null,
+                    contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.height(36.dp)) {
+                    Icon(Icons.Default.Directions, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(t("Go", "যান"))
+                }
+            }
+        }
+    }
 }
 
-/** One place: icon, name, details, then Call / Directions and either Save or a ⋮ menu. */
+/** A nearby result: name, "1.4 km · area", then Directions (primary) and Save. Tapping the row also opens directions. */
 @Composable
-private fun PlaceRow(
-    icon: ImageVector, title: String, subtitle: String, phone: String?, lat: Double?, lng: Double?,
-    save: (() -> Unit)? = null, menu: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
-) {
+private fun ResultRow(p: NearbyPlace, name: String, onSave: (() -> Unit)?, verified: Boolean = false, isSaved: Boolean = false) {
     val ctx = LocalContext.current
     ListItem(
-        headlineContent = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { if (subtitle.isNotBlank()) Text(subtitle, maxLines = 3, overflow = TextOverflow.Ellipsis) },
-        leadingContent = { IconBadge(icon) },
+        headlineContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (verified) Icon(Icons.Default.Verified, t("Verified", "যাচাইকৃত"), Modifier.padding(start = 4.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+        },
+        supportingContent = {
+            Text(listOfNotNull(p.distanceKm.takeIf { it >= 0 }?.let { km(it) }, p.address).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        leadingContent = { IconBadge(p.kind.icon(), Tone.NEUTRAL) },
         trailingContent = {
-            Row {
-                if (phone != null) IconButton(onClick = { Places.call(ctx, phone) }) { Icon(Icons.Default.Call, t("Call", "কল"), tint = MaterialTheme.colorScheme.primary) }
-                if (lat != null && lng != null) IconButton(onClick = { Places.directions(ctx, lat, lng, title) }) { Icon(Icons.Default.Directions, t("Directions", "দিকনির্দেশ"), tint = MaterialTheme.colorScheme.primary) }
-                if (save != null) IconButton(onClick = save) { Icon(Icons.Outlined.BookmarkAdd, t("Save", "সেভ")) }
-                if (menu != null) Box {
-                    var open by remember { mutableStateOf(false) }
-                    IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, t("More", "আরও")) }
-                    DropdownMenu(open, { open = false }) { menu { open = false } }
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (p.phone != null) IconButton(onClick = { Places.call(ctx, p.phone) }) { Icon(Icons.Default.Call, t("Call", "কল")) }
+                if (isSaved) Icon(Icons.Default.Bookmark, t("Saved", "সেভ করা"), Modifier.padding(12.dp), tint = MaterialTheme.colorScheme.primary)
+                else if (onSave != null) IconButton(onClick = onSave) { Icon(Icons.Outlined.BookmarkAdd, t("Save", "সেভ")) }
+                FilledTonalIconButton(onClick = { Places.directions(ctx, p.lat, p.lng, name) }) { Icon(Icons.Default.Directions, t("Directions", "দিকনির্দেশ")) }
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickableItem { Places.directions(ctx, p.lat, p.lng, name) }.padding(horizontal = Spacing.s),
     )
+}
+
+/** Placeholder row while results load (shapes, not a spinner, so the layout doesn't jump). */
+@Composable
+private fun SkeletonRow() {
+    val c = MaterialTheme.colorScheme.surfaceContainerHigh
+    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).background(c, androidx.compose.foundation.shape.CircleShape))
+        Spacer(Modifier.width(Spacing.l))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.fillMaxWidth(0.6f).height(14.dp).background(c, androidx.compose.foundation.shape.RoundedCornerShape(4.dp)))
+            Box(Modifier.fillMaxWidth(0.4f).height(12.dp).background(c, androidx.compose.foundation.shape.RoundedCornerShape(4.dp)))
+        }
+    }
 }
 
 /** Add or edit a saved place. Location: kept from the map, or "use where I am now". */

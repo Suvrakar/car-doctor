@@ -52,6 +52,9 @@ object Nearby {
     private const val UA = "CarDoctorAI-Android/1.0"
     private val OVERPASS = listOf("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
     private val cache = HashMap<String, List<NearbyPlace>>()
+    /** Map entries whose "name" is only their category; shown as the category label instead. */
+    private val GENERIC = setOf("car", "cars", "mechanic", "car repair", "car_repair", "fuel", "petrol pump", "tyres", "tyre", "car wash",
+        "motorcycle", "motorcycle repair", "motorcycle_repair", "car parts", "car_parts", "garage", "workshop")
 
     suspend fun search(kind: PlaceKind, lat: Double, lng: Double, english: Boolean = true): List<NearbyPlace> = withContext(Dispatchers.IO) {
         val la = "%.3f".format(java.util.Locale.US, lat).toDouble(); val lo = "%.3f".format(java.util.Locale.US, lng).toDouble()
@@ -89,7 +92,7 @@ object Nearby {
             val p = f.optJSONObject("properties") ?: JSONObject()
             fun prop(k: String) = p.optString(k).takeIf { it.isNotBlank() }
             NearbyPlace(
-                name = prop("name"), kind = kind, lat = c.getDouble(1), lng = c.getDouble(0),
+                name = prop("name")?.takeUnless { it.lowercase() in GENERIC }, kind = kind, lat = c.getDouble(1), lng = c.getDouble(0),
                 phone = null, address = listOfNotNull(prop("street"), prop("locality") ?: prop("district")).distinct().joinToString(", ").ifBlank { null },
                 hours = null, cng = false, distanceKm = Garages.distanceKm(myLat, myLng, c.getDouble(1), c.getDouble(0)),
             )
@@ -129,6 +132,16 @@ object Nearby {
                 )
             }.distinctBy { "%.4f,%.4f".format(it.lat, it.lng) }.sortedBy { it.distanceKm }.take(40)
         } finally { conn.disconnect() }
+    }
+
+    /** "Gulshan 2, Dhaka": the neighbourhood around a point, for the header. Null if offline. */
+    suspend fun areaName(lat: Double, lng: Double, english: Boolean): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val la = "%.3f".format(java.util.Locale.US, lat); val lo = "%.3f".format(java.util.Locale.US, lng)
+            val p = JSONObject(get("https://photon.komoot.io/reverse?lat=$la&lon=$lo&limit=1" + if (english) "&lang=en" else "", 8000))
+                .getJSONArray("features").getJSONObject(0).getJSONObject("properties")
+            listOf("locality", "district", "city", "county").mapNotNull { k -> p.optString(k).takeIf { it.isNotBlank() } }.distinct().take(2).joinToString(", ").ifBlank { null }
+        }.getOrNull()
     }
 
     /** Opens Google Maps (app or web) searching [kind] around the user: Google's own data, free. */
