@@ -44,6 +44,10 @@ data class Snapshot(
 )
 
 class Repository(private val dao: GariDao, val registry: () -> TemplateRegistry, private val dtcLoader: () -> Map<String, DtcInfo>) {
+    val savedPlaces: Flow<List<SavedPlaceEntity>> = dao.savedPlaces()
+    suspend fun savePlace(p: SavedPlaceEntity) = dao.upsert(p)
+    suspend fun deletePlace(id: Long) = dao.deleteSavedPlace(id)
+
     /** Fault-code dictionary, loaded the first time it's needed (rarely: only cars with OBD codes). */
     val dtc: Map<String, DtcInfo> get() = dtcLoader()
 

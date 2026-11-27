@@ -174,8 +174,8 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
                 "কাগজ ও বিল প্রথমে আপনার ফোনেই পড়া হয়, ফ্রি ও অফলাইনে।\n\nশুধু “AI দিয়ে পড়ুন” চাপলে ক্লাউড AI (গুগল Gemini) ব্যবহার হয়, আর শুধু আপনার বেছে নেওয়া ছবিটি পাঠানো হয়।" +
                 if (!pro) "\n\nফ্রি: দিনে কয়েকটি। প্রো: দিনে ৩০টি। ছোট বিজ্ঞাপন দেখলে আরও একটি (দিনে সর্বোচ্চ ৩টি)।" else "")) { sheet = null }
         Sheet.PRIVACY -> InfoDialog(Icons.Outlined.PrivacyTip, t("Privacy", "গোপনীয়তা"),
-            t("Your vehicles, logs and photos stay on this phone. Nothing is uploaded unless you turn on cloud backup or use cloud AI.\n\nDiagnoses and fault-code explanations are possible causes only. Always confirm with a mechanic.",
-                "আপনার গাড়ি, লগ ও ছবি এই ফোনেই থাকে। ক্লাউড ব্যাকআপ বা ক্লাউড AI চালু না করলে কিছুই আপলোড হয় না।\n\nরোগনির্ণয় ও ফল্ট কোডের ব্যাখ্যা শুধু সম্ভাব্য কারণ। সবসময় মেকানিক দিয়ে নিশ্চিত হোন।")) { sheet = null }
+            t("Your vehicles, logs, photos and saved mechanics stay on this phone. Nothing is uploaded unless you turn on cloud backup or use cloud AI.\n\nWhen you look for places nearby, your approximate location (rounded to about 100 m) is sent to the free OpenStreetMap search service, and nothing else.\n\nDiagnoses and fault-code explanations are possible causes only. Always confirm with a mechanic.",
+                "আপনার গাড়ি, লগ, ছবি ও সেভ করা মেকানিক এই ফোনেই থাকে। ক্লাউড ব্যাকআপ বা ক্লাউড AI চালু না করলে কিছুই আপলোড হয় না।\n\nকাছাকাছি স্থান খুঁজলে শুধু আপনার আনুমানিক লোকেশন (প্রায় ১০০ মিটার পর্যন্ত) ফ্রি OpenStreetMap সার্চ সার্ভিসে পাঠানো হয়।\n\nরোগনির্ণয় ও ফল্ট কোডের ব্যাখ্যা শুধু সম্ভাব্য কারণ। সবসময় মেকানিক দিয়ে নিশ্চিত হোন।")) { sheet = null }
         Sheet.BACKUP -> BackupSheet(vm) { sheet = null }
         Sheet.CREDITS -> CreditsDialog { sheet = null }
         null -> Unit

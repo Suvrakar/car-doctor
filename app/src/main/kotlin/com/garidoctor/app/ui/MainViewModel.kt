@@ -49,6 +49,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val prefs = g.prefs
     val lang: StateFlow<Lang> = prefs.lang
     val pro: StateFlow<Boolean> = prefs.pro
+    val savedPlaces: StateFlow<List<com.garidoctor.app.data.SavedPlaceEntity>> =
+        repo.savedPlaces.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000), emptyList())
+    fun savePlace(p: com.garidoctor.app.data.SavedPlaceEntity) = io { repo.savePlace(p) }
+    fun deletePlace(id: Long) = io { repo.deletePlace(id) }
 
     /**
      * Everything the screens show. Database reads, joins and every vehicle's checkup run on a

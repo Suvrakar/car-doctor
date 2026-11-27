@@ -185,3 +185,18 @@ const val CUSTOM_PART_PREFIX = "custom:"
 /** Display name for a service entry: the template part's name, or the user's own text. */
 fun serviceLabel(tpl: com.garidoctor.core.template.VehicleTemplate?, partId: String, lang: com.garidoctor.core.model.Lang): String =
     tpl?.part(partId)?.name?.get(lang) ?: partId.removePrefix(CUSTOM_PART_PREFIX)
+
+/** A mechanic, garage or station the user saved (schema v6). Location optional; never uploaded except in a backup. */
+@Serializable
+@Entity(tableName = "saved_places")
+data class SavedPlaceEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val phone: String? = null,
+    /** [com.garidoctor.app.util.PlaceKind] name. */
+    val category: String,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val note: String? = null,
+    val createdEpochDay: Long,
+)

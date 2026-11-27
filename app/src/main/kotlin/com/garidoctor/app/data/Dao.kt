@@ -93,4 +93,12 @@ interface GariDao {
     @Insert suspend fun insertFaultCodes(v: List<FaultCodeEntity>)
     @Insert suspend fun insertOdometer(v: List<OdometerEntity>)
     @Insert suspend fun insertOverrides(v: List<IntervalOverrideEntity>)
+
+    // Saved mechanics / places
+    @Query("SELECT * FROM saved_places ORDER BY name COLLATE NOCASE") fun savedPlaces(): kotlinx.coroutines.flow.Flow<List<SavedPlaceEntity>>
+    @Query("SELECT * FROM saved_places") suspend fun allSavedPlaces(): List<SavedPlaceEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(p: SavedPlaceEntity): Long
+    @Query("DELETE FROM saved_places WHERE id = :id") suspend fun deleteSavedPlace(id: Long)
+    @Query("DELETE FROM saved_places") suspend fun deleteAllSavedPlaces()
+    @Insert suspend fun insertSavedPlaces(v: List<SavedPlaceEntity>)
 }
