@@ -32,7 +32,14 @@ data class PartTemplate(
 
 /** Per-model override of a part's interval (e.g. Yamaha FZ oil every 2,000 km). */
 @Serializable
-data class IntervalOverride(val intervalKm: Int? = null, val intervalMonths: Int? = null)
+/**
+ * The user's own setting for one service on one vehicle: a different interval, [hidden] for a
+ * service the vehicle doesn't have, or, for an id starting with [CUSTOM_PREFIX], a whole service
+ * the user added themselves ("custom:Dashcam check").
+ */
+data class IntervalOverride(val intervalKm: Int? = null, val intervalMonths: Int? = null, val hidden: Boolean = false) {
+    companion object { const val CUSTOM_PREFIX = "custom:" }
+}
 
 @Serializable
 data class ModelPreset(
@@ -104,5 +111,14 @@ data class VehicleTemplate(
 
     /** Parts that apply to this vehicle ([energy] filters out e.g. engine oil on an EV), with effective intervals. */
     fun effectiveParts(modelId: String?, user: Map<String, IntervalOverride> = emptyMap(), energy: EnergyType? = null): List<PartTemplate> =
-        parts.filter { energy == null || it.energies == null || energy in it.energies }.map { effectivePart(it.id, modelId, user)!! }
+        parts.filter { (energy == null || it.energies == null || energy in it.energies) && user[it.id]?.hidden != true }
+            .map { effectivePart(it.id, modelId, user)!! } + customParts(user)
+
+    /** The user's own services, tracked like built-in ones (low weight: they are reminders, not safety items). */
+    fun customParts(user: Map<String, IntervalOverride>): List<PartTemplate> = user
+        .filter { (id, o) -> id.startsWith(IntervalOverride.CUSTOM_PREFIX) && !o.hidden && (o.intervalKm != null || o.intervalMonths != null) }
+        .map { (id, o) ->
+            val name = id.removePrefix(IntervalOverride.CUSTOM_PREFIX)
+            PartTemplate(id, L10n(name, name), PartCategory.OTHER, o.intervalKm, o.intervalMonths, weight = 4)
+        }.sortedBy { it.name.en.lowercase() }
 }

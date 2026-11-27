@@ -1,6 +1,6 @@
 {
  "id": "motorcycle",
- "version": 1,
+ "version": 2,
  "name": {
   "en": "Motorcycle",
   "bn": "মোটরসাইকেল"
@@ -180,6 +180,32 @@
    "intervalMonths": 24,
    "costMinBdt": 300,
    "costMaxBdt": 600
+  },
+  {
+   "id": "general_service",
+   "name": {
+    "en": "Full service (tune-up)",
+    "bn": "পূর্ণ সার্ভিসিং (টিউন-আপ)"
+   },
+   "category": "OTHER",
+   "intervalKm": 3000,
+   "intervalMonths": 4,
+   "weight": 4,
+   "costMinBdt": 500,
+   "costMaxBdt": 1500
+  },
+  {
+   "id": "valve_clearance",
+   "name": {
+    "en": "Valve clearance check",
+    "bn": "ভালভ ক্লিয়ারেন্স চেক"
+   },
+   "category": "OTHER",
+   "intervalKm": 12000,
+   "intervalMonths": 18,
+   "weight": 3,
+   "costMinBdt": 400,
+   "costMaxBdt": 1000
   }
  ],
  "documents": [

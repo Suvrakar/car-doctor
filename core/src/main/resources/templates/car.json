@@ -1,6 +1,6 @@
 {
  "id": "car",
- "version": 1,
+ "version": 2,
  "name": {
   "en": "Car",
   "bn": "প্রাইভেট কার"
@@ -258,6 +258,105 @@
     "CNG",
     "PETROL_CNG"
    ]
+  },
+  {
+   "id": "wheel_alignment",
+   "name": {
+    "en": "Wheel alignment & balancing",
+    "bn": "হুইল অ্যালাইনমেন্ট ও ব্যালান্সিং"
+   },
+   "category": "TYRES",
+   "intervalKm": 10000,
+   "intervalMonths": 12,
+   "weight": 4,
+   "costMinBdt": 800,
+   "costMaxBdt": 2000
+  },
+  {
+   "id": "suspension_check",
+   "name": {
+    "en": "Suspension & steering check",
+    "bn": "সাসপেনশন ও স্টিয়ারিং চেক"
+   },
+   "category": "OTHER",
+   "intervalKm": 20000,
+   "intervalMonths": 12,
+   "weight": 5,
+   "costMinBdt": 500,
+   "costMaxBdt": 1500
+  },
+  {
+   "id": "drive_belt",
+   "name": {
+    "en": "Drive (fan) belt",
+    "bn": "ড্রাইভ (ফ্যান) বেল্ট"
+   },
+   "category": "OTHER",
+   "intervalKm": 40000,
+   "intervalMonths": 36,
+   "weight": 4,
+   "costMinBdt": 1200,
+   "costMaxBdt": 3500,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
+  },
+  {
+   "id": "timing_belt",
+   "name": {
+    "en": "Timing belt",
+    "bn": "টাইমিং বেল্ট"
+   },
+   "category": "OTHER",
+   "intervalKm": 100000,
+   "intervalMonths": 60,
+   "weight": 8,
+   "costMinBdt": 6000,
+   "costMaxBdt": 15000,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
+  },
+  {
+   "id": "throttle_cleaning",
+   "name": {
+    "en": "Throttle body & injector cleaning",
+    "bn": "থ্রটল বডি ও ইনজেক্টর পরিষ্কার"
+   },
+   "category": "OTHER",
+   "intervalKm": 20000,
+   "intervalMonths": 24,
+   "weight": 3,
+   "costMinBdt": 800,
+   "costMaxBdt": 2500,
+   "energies": [
+    "PETROL",
+    "OCTANE",
+    "DIESEL",
+    "CNG",
+    "PETROL_CNG"
+   ]
+  },
+  {
+   "id": "power_steering_fluid",
+   "name": {
+    "en": "Power steering fluid",
+    "bn": "পাওয়ার স্টিয়ারিং ফ্লুইড"
+   },
+   "category": "OTHER",
+   "intervalKm": 40000,
+   "intervalMonths": 24,
+   "weight": 3,
+   "costMinBdt": 600,
+   "costMaxBdt": 1500
   }
  ],
  "documents": [

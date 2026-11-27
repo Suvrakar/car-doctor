@@ -70,7 +70,7 @@ class TemplateTests {
 
     @Test fun remoteTemplateNewerVersionReplacesAndInvalidRejected() {
         val r = TemplateRegistry.fromClasspath()
-        val issues = r.applyRemoteTemplate("""{"id":"motorcycle","version":2,"name":{"en":"Bike","bn":"বাইক"},"defaultEnergy":"OCTANE","parts":[{"id":"engine_oil","name":{"en":"Oil","bn":"তেল"},"category":"ENGINE_OIL","intervalKm":1200,"weight":20}],"documents":["REGISTRATION"]}""")
+        val issues = r.applyRemoteTemplate("""{"id":"motorcycle","version":99,"name":{"en":"Bike","bn":"বাইক"},"defaultEnergy":"OCTANE","parts":[{"id":"engine_oil","name":{"en":"Oil","bn":"তেল"},"category":"ENGINE_OIL","intervalKm":1200,"weight":20}],"documents":["REGISTRATION"]}""")
         assertTrue(issues.isEmpty())
         assertEquals(1200, r.template("motorcycle")!!.part("engine_oil")!!.intervalKm)
         val bad = r.applyRemoteTemplate("""{"id":"x","name":{"en":"x","bn":"x"},"defaultEnergy":"OCTANE","parts":[{"id":"a","name":{"en":"a","bn":"a"},"category":"OTHER","weight":99}],"documents":[]}""")

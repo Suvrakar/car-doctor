@@ -175,6 +175,8 @@ data class IntervalOverrideEntity(
     val partId: String,
     val intervalKm: Int?,
     val intervalMonths: Int?,
+    /** Schema v5: the user hid this service (not on their vehicle). */
+    val hidden: Boolean = false,
 )
 
 /** Prefix for services the user logged under their own name ("custom:Wheel alignment"). */

@@ -83,7 +83,7 @@ class Repository(private val dao: GariDao, val registry: () -> TemplateRegistry,
         symptoms = sy.map { ReportedSymptom(it.partId, it.symptomId, it.epochDay, it.resolved) },
         voltage = vo?.let { VoltageReading(it.volts, it.nominalVolts, it.epochDay) },
         faultCodes = if (fc.isEmpty()) emptyList() else fc.map { DiagnosticTroubleCode(it.code, dtc[it.code]) },
-        intervalOverrides = ov.associate { it.partId to IntervalOverride(it.intervalKm, it.intervalMonths) },
+        intervalOverrides = ov.associate { it.partId to IntervalOverride(it.intervalKm, it.intervalMonths, it.hidden) },
         liveCheck = live?.let { com.garidoctor.core.obd.LiveSummary.fromJson(it.summaryJson) },
         liveCheckEpochDay = live?.epochDay,
     )
@@ -148,7 +148,23 @@ class Repository(private val dao: GariDao, val registry: () -> TemplateRegistry,
         codes.forEach { dao.insert(FaultCodeEntity(vehicleId = vehicleId, code = it, epochDay = today())) }
     }
     suspend fun vehiclesOnce() = dao.vehiclesOnce()
+    private suspend fun override(vehicleId: Long, partId: String) = dao.intervalOverridesOnce(vehicleId).firstOrNull { it.partId == partId }
+
+    /** Saves a row, or drops it when it no longer changes anything (built-in, default interval, not hidden). */
+    private suspend fun save(o: IntervalOverrideEntity) =
+        if (!o.partId.startsWith(CUSTOM_PART_PREFIX) && o.intervalKm == null && o.intervalMonths == null && !o.hidden) dao.deleteOverride(o.vehicleId, o.partId)
+        else dao.upsert(o)
+
     suspend fun setInterval(vehicleId: Long, partId: String, km: Int?, months: Int?) =
-        if (km == null && months == null) dao.deleteOverride(vehicleId, partId)
-        else dao.upsert(IntervalOverrideEntity(vehicleId, partId, km, months))
+        save((override(vehicleId, partId) ?: IntervalOverrideEntity(vehicleId, partId, null, null)).copy(intervalKm = km, intervalMonths = months))
+
+    suspend fun setHidden(vehicleId: Long, partId: String, hidden: Boolean) =
+        save((override(vehicleId, partId) ?: IntervalOverrideEntity(vehicleId, partId, null, null)).copy(hidden = hidden))
+
+    /** A service the user tracks themselves; its log entries ("custom:<name>") link to it by name. */
+    suspend fun addCustomService(vehicleId: Long, name: String, km: Int?, months: Int?) =
+        dao.upsert(IntervalOverrideEntity(vehicleId, CUSTOM_PART_PREFIX + name.trim(), km, months))
+
+    /** Stops tracking a custom service; its past log entries stay in the history. */
+    suspend fun removeCustomService(vehicleId: Long, partId: String) = dao.deleteOverride(vehicleId, partId)
 }

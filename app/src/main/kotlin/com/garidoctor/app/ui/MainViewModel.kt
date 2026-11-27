@@ -179,6 +179,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setInterval(vehicleId: Long, partId: String, km: Int?, months: Int?) = io { repo.setInterval(vehicleId, partId, km, months) }
+    fun setServiceHidden(vehicleId: Long, partId: String, hidden: Boolean) = io { repo.setHidden(vehicleId, partId, hidden) }
+    fun addCustomService(vehicleId: Long, name: String, km: Int?, months: Int?) = io { repo.addCustomService(vehicleId, name, km, months) }
+    fun removeCustomService(vehicleId: Long, partId: String) = io { repo.removeCustomService(vehicleId, partId) }
 
     private fun io(block: suspend () -> Unit) { viewModelScope.launch { block() } }
     fun addVehicle(v: VehicleEntity, onDone: (Long) -> Unit) = viewModelScope.launch { onDone(repo.addVehicle(v)) }

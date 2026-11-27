@@ -2,6 +2,8 @@
 
 package com.garidoctor.app.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -51,6 +53,10 @@ fun ServiceScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var adding by remember { mutableStateOf<String?>(null) } // part id, "" = choose in the dialog
     var editPart by remember { mutableStateOf<String?>(null) }
+    var newCustom by remember { mutableStateOf(false) }
+    var removeCustom by remember { mutableStateOf<String?>(null) }
+    var showHidden by rememberSaveable { mutableStateOf(false) }
+    val hiddenIds = remember(st.snapshot.overrides, id) { st.snapshot.overrides.filter { it.vehicleId == id && it.hidden }.map { it.partId } }
     var confirmDelete by remember { mutableStateOf<ServiceEntity?>(null) }
     var scanning by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
@@ -102,7 +108,42 @@ fun ServiceScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                         GroupCard {
                             parts.forEachIndexed { i, s ->
                                 if (i > 0) RowDivider()
-                                PartRow(s, onLog = { adding = s.part.id }, onEdit = { editPart = s.part.id })
+                                val custom = s.part.id.startsWith(CUSTOM_PART_PREFIX)
+                                PartRow(s, custom, onLog = { adding = s.part.id }, onEdit = { editPart = s.part.id },
+                                    onHideOrRemove = { if (custom) removeCustom = s.part.id else vm.setServiceHidden(id, s.part.id, true) })
+                            }
+                        }
+                    }
+                    // The user's own services sit alongside the built-in ones; this is how they're made.
+                    if (q.isEmpty()) item {
+                        OutlinedCard(onClick = { newCustom = true }, modifier = Modifier.fillMaxWidth()) {
+                            ListItem(
+                                headlineContent = { Text(t("Add your own service", "নিজের সার্ভিস যোগ করুন")) },
+                                supportingContent = { Text(t("Anything you want reminders for: car wash, dashcam, roof rack…", "যেকোনো কিছুর রিমাইন্ডার: গাড়ি ধোয়া, ড্যাশক্যাম, রুফ র‍্যাক…")) },
+                                leadingContent = { IconBadge(Icons.Default.AddTask, Tone.NEUTRAL) },
+                                colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                            )
+                        }
+                    }
+                    if (q.isEmpty() && hiddenIds.isNotEmpty()) {
+                        item {
+                            TextButton(onClick = { showHidden = !showHidden }) {
+                                Icon(if (showHidden) Icons.Default.ExpandLess else Icons.Default.VisibilityOff, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                                Text(t("Hidden services · ${hiddenIds.size}", "লুকানো সার্ভিস · ${n(hiddenIds.size)}"))
+                            }
+                        }
+                        if (showHidden) item {
+                            GroupCard {
+                                hiddenIds.forEachIndexed { i, pid ->
+                                    if (i > 0) RowDivider()
+                                    ListItem(
+                                        headlineContent = { Text(serviceLabel(tpl, pid, lang)) },
+                                        supportingContent = { Text(t("Not tracked for this vehicle", "এই গাড়ির জন্য ট্র্যাক হচ্ছে না")) },
+                                        leadingContent = { IconBadge(Icons.Default.VisibilityOff, Tone.NEUTRAL) },
+                                        trailingContent = { TextButton(onClick = { vm.setServiceHidden(id, pid, false) }) { Text(t("Show", "দেখান")) } },
+                                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                                    )
+                                }
                             }
                         }
                     }
@@ -133,10 +174,24 @@ fun ServiceScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
 
     if (scanning) ReceiptScanFlow(vm, v, tpl) { scanning = false }
     editPart?.let { pid ->
-        val base = tpl.effectivePart(pid, v.modelPresetId)!!
-        val current = c.parts.first { it.part.id == pid }.part
-        IntervalDialog(base.name.tr(), base.intervalKm, base.intervalMonths, current.intervalKm, current.intervalMonths,
-            onSave = { km, months -> vm.setInterval(id, pid, km, months) }, onDismiss = { editPart = null })
+        val current = c.parts.firstOrNull { it.part.id == pid }?.part
+        val base = tpl.effectivePart(pid, v.modelPresetId)
+        when {
+            current == null -> LaunchedEffect(pid) { editPart = null }
+            base == null -> CustomServiceDialog(existing = current, taken = emptySet(), onSave = { _, km, months -> vm.setInterval(id, pid, km, months) }, onDismiss = { editPart = null })
+            else -> IntervalDialog(base.name.tr(), base.intervalKm, base.intervalMonths, current.intervalKm, current.intervalMonths,
+                onSave = { km, months -> vm.setInterval(id, pid, km, months) }, onDismiss = { editPart = null })
+        }
+    }
+    if (newCustom) CustomServiceDialog(existing = null,
+        taken = (c.parts.map { it.part.name.en.lowercase() } + c.parts.map { it.part.name.get(lang).lowercase() }).toSet(),
+        onSave = { name, km, months -> vm.addCustomService(id, name, km, months) }, onDismiss = { newCustom = false })
+    removeCustom?.let { pid ->
+        AlertDialog(onDismissRequest = { removeCustom = null }, icon = { Icon(Icons.Default.Delete, null) },
+            title = { Text(t("Stop tracking “${serviceLabel(tpl, pid, lang)}”?", "“${serviceLabel(tpl, pid, lang)}” ট্র্যাক বন্ধ করবেন?")) },
+            text = { Text(t("Reminders stop. Entries you already logged stay in the history.", "রিমাইন্ডার বন্ধ হবে। আগের লগ ইতিহাসে থেকে যাবে।")) },
+            confirmButton = { TextButton(onClick = { vm.removeCustomService(id, pid); removeCustom = null }) { Text(t("Remove", "সরান"), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { removeCustom = null }) { Text(t("Cancel", "বাতিল")) } })
     }
     adding?.let { pid ->
         AddServiceDialog(vm, id, c.parts.map { it.part.id to it.part.name.tr() }, pid.ifEmpty { null }, v.odometerKm) { adding = null }
@@ -151,9 +206,17 @@ fun ServiceScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
 }
 
 @Composable
-private fun PartRow(s: PartStatus, onLog: () -> Unit, onEdit: () -> Unit) {
+private fun PartRow(s: PartStatus, custom: Boolean, onLog: () -> Unit, onEdit: () -> Unit, onHideOrRemove: () -> Unit) {
     val tone = when (s.state) { DueState.OVERDUE -> Tone.BAD; DueState.DUE_SOON -> Tone.WARN; DueState.OK -> Tone.GOOD }
-    val every = listOfNotNull(s.part.intervalKm?.let { t("Every ${"%,d".format(it)} km", "প্রতি ${n(it)} কিমি") }, s.part.intervalMonths?.let { t("$it months", "${n(it)} মাস") }).joinToString(" · ")
+    val kmText = s.part.intervalKm?.let { t("Every ${"%,d".format(it)} km", "প্রতি ${n(it)} কিমি") }
+    val monthText = s.part.intervalMonths?.let { m ->
+        when {
+            kmText != null -> t(if (m == 1) "1 month" else "$m months", "${n(m)} মাস")
+            m == 1 -> t("Every month", "প্রতি মাসে")
+            else -> t("Every $m months", "প্রতি ${n(m)} মাস")
+        }
+    }
+    val every = listOfNotNull(kmText, monthText).joinToString(" · ")
     val last = s.lastService?.let { t("Last at ${"%,d".format(it.odometerKm)} km", "শেষ ${n(it.odometerKm)} কিমিতে") } ?: t("Not logged yet", "এখনো লগ হয়নি")
     ListItem(
         headlineContent = { Text(s.part.name.tr(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -163,11 +226,23 @@ private fun PartRow(s: PartStatus, onLog: () -> Unit, onEdit: () -> Unit) {
                 UsageBar(s.ratio.toFloat(), tone)
             }
         },
-        leadingContent = { IconBadge(Icons.Default.Build, if (s.state == DueState.OK) Tone.NEUTRAL else tone) },
+        overlineContent = if (custom) { { Text(t("Your service", "আপনার সার্ভিস"), color = MaterialTheme.colorScheme.primary) } } else null,
+        leadingContent = { IconBadge(if (custom) Icons.Default.Bookmark else Icons.Default.Build, if (s.state == DueState.OK) Tone.NEUTRAL else tone) },
         trailingContent = {
+            var menu by remember { mutableStateOf(false) }
             Column(horizontalAlignment = Alignment.End) {
                 if (s.state != DueState.OK) StatusPill(if (s.state == DueState.OVERDUE) t("Overdue", "সময় পেরিয়েছে") else t("Due soon", "শীঘ্রই"), tone)
-                IconButton(onClick = onEdit) { Icon(Icons.Default.Tune, t("Edit interval", "সময়সূচি বদলান"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, t("Options", "অপশন"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(t("Log this service", "এই সার্ভিস লগ করুন")) }, leadingIcon = { Icon(Icons.Default.Add, null) }, onClick = { menu = false; onLog() })
+                        DropdownMenuItem(text = { Text(t("Change how often", "কতদিন পরপর বদলান")) }, leadingIcon = { Icon(Icons.Default.Tune, null) }, onClick = { menu = false; onEdit() })
+                        DropdownMenuItem(
+                            text = { Text(if (custom) t("Remove service", "সার্ভিস সরান") else t("Hide · not on my vehicle", "লুকান · আমার গাড়িতে নেই")) },
+                            leadingIcon = { Icon(if (custom) Icons.Default.Delete else Icons.Default.VisibilityOff, null) },
+                            onClick = { menu = false; onHideOrRemove() })
+                    }
+                }
             }
         },
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
@@ -270,6 +345,45 @@ private fun AddServiceDialog(vm: MainViewModel, vehicleId: Long, parts: List<Pai
             onDismiss()
         }) { Text(t("Save", "সেভ")) }
     }, dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel", "বাতিল")) } })
+}
+
+/**
+ * Create (or edit the interval of) the user's own tracked service. Needs a name and at least one
+ * interval; "whichever comes first", like the built-in ones.
+ */
+@Composable
+private fun CustomServiceDialog(existing: com.garidoctor.core.template.PartTemplate?, taken: Set<String>, onSave: (String, Int?, Int?) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(existing?.name?.en ?: "") }
+    var km by remember { mutableStateOf(existing?.intervalKm?.toString() ?: "") }
+    var months by remember { mutableStateOf(existing?.intervalMonths?.toString() ?: "") }
+    val k = km.toIntOrNull()?.takeIf { it > 0 }
+    val m = months.toIntOrNull()?.takeIf { it > 0 }
+    val clash = existing == null && name.trim().lowercase() in taken
+    val valid = name.isNotBlank() && !name.contains(':') && !clash && (k != null || m != null)
+    AlertDialog(onDismissRequest = onDismiss, icon = { Icon(Icons.Default.AddTask, null) },
+        title = { Text(if (existing == null) t("Your own service", "নিজের সার্ভিস") else existing.name.en) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                if (existing == null) {
+                    OutlinedTextField(name, { name = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        label = { Text(t("Service name", "সার্ভিসের নাম")) }, placeholder = { Text(t("e.g. Car wash", "যেমন: গাড়ি ধোয়া")) },
+                        isError = clash, supportingText = if (clash) { { Text(t("Already in your list", "তালিকায় আগে থেকেই আছে")) } } else null)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        listOf(t("Car wash", "গাড়ি ধোয়া") to (null to 1), t("Engine flush", "ইঞ্জিন ফ্লাশ") to (20000 to 24), t("Headlight bulbs", "হেডলাইট বাল্ব") to (null to 24),
+                            t("Seat covers", "সিট কভার") to (null to 24), t("Fire extinguisher", "অগ্নিনির্বাপক") to (null to 12)).forEach { (label, iv) ->
+                            SuggestionChip(onClick = { name = label; km = iv.first?.toString() ?: ""; months = iv.second?.toString() ?: "" }, label = { Text(label) })
+                        }
+                    }
+                }
+                Text(t("Remind me every… (whichever comes first)", "রিমাইন্ডার দিন প্রতি… (যেটা আগে আসে)"), style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Box(Modifier.weight(1f)) { NumberField(km, { km = it }, t("km", "কিমি")) }
+                    Box(Modifier.weight(1f)) { NumberField(months, { months = it }, t("months", "মাস")) }
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = valid, onClick = { onSave(name.trim(), k, m); onDismiss() }) { Text(t("Save", "সেভ")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel", "বাতিল")) } })
 }
 
 /** "Defaults per model, editable by the user": override km / months for one part of this vehicle. */
