@@ -161,7 +161,7 @@ private fun ColumnScope.ResultPage(d: Diagnosis, saved: Boolean, canSave: Boolea
         Text(if (saved) t("Added to health record", "হেলথ রেকর্ডে যোগ হয়েছে") else t("Add to health record", "হেলথ রেকর্ডে যোগ করুন"))
     }
     OutlinedButton(onClick = onGarages, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Icon(Icons.Default.Build, null); Spacer(Modifier.width(Spacing.s)); Text(t("Find a mechanic / SOS", "মেকানিক খুঁজুন / SOS"))
+        Icon(Icons.Default.Build, null); Spacer(Modifier.width(Spacing.s)); Text(t("Find a mechanic", "মেকানিক খুঁজুন"))
     }
     TextButton(onClick = onRestart, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(t("Check another problem", "অন্য সমস্যা দেখুন")) }
 }

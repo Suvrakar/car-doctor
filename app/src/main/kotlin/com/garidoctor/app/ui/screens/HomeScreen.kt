@@ -162,7 +162,7 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
             if (!pro) item { Box(Modifier.fillMaxWidth().padding(top = Spacing.s), contentAlignment = Alignment.Center) { com.garidoctor.app.ads.BannerAd() } }
         }
     }
-    if (showPro) ProDialog(vm, t("The free version supports one vehicle. Unlock Pro for multiple vehicles, PDF passport, live OBD graphs and fleet mode.",
+    if (showPro) ProDialog(vm, t("The free version supports one vehicle. Unlock Pro for multiple vehicles, live OBD graphs and no ads.",
         "ফ্রি ভার্সনে একটি গাড়ি। একাধিক গাড়ি, পিডিএফ পাসপোর্ট, লাইভ OBD গ্রাফ ও ফ্লিট মোডের জন্য প্রো আনলক করুন।")) { showPro = false }
 }
 

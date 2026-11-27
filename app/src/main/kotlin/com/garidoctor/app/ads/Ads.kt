@@ -18,8 +18,8 @@ import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 
 /**
- * AdMob in the free tier only: a small banner on the home screen, and a rewarded ad that unlocks
- * one free Vehicle Passport (or other Pro report) without buying Pro. Pro users never see ads.
+ * AdMob in the free tier only: a small banner on the home screen, and a rewarded ad that gives one
+ * extra AI read when the daily quota runs out. Pro users never see ads.
  */
 object Ads {
     private var rewarded: RewardedAd? = null

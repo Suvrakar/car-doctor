@@ -71,12 +71,13 @@ object Inbox {
  * vehicle screens open for [vehicleId] or, for a broadcast push, the vehicle used last.
  */
 object Routes {
-    private val VEHICLE_SCREENS = setOf("vehicle", "history", "obd", "docs", "service", "fuel", "checks", "symptoms", "vehicleid")
-    private val TOP = setOf("home", "settings", "help", "fleet", "inbox", "garages")
+    private val VEHICLE_SCREENS = setOf("vehicle", "history", "obd", "docs", "service", "fuel", "checks", "symptoms")
+    private val TOP = setOf("home", "settings", "mechanics", "inbox", "garages")
 
     fun resolve(route: String?, vehicleId: Long?, lastVehicleId: Long, vehicleExists: (Long) -> Boolean): String? {
         val r = route?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
         if (r in TOP) return r
+        if (r == "help") return "mechanics" // pushes sent before the tab was renamed
         if (r in VEHICLE_SCREENS) {
             val id = vehicleId?.takeIf(vehicleExists) ?: lastVehicleId.takeIf { it > 0 && vehicleExists(it) } ?: return "home"
             return if (r == "vehicle") "vehicle/$id" else "$r/$id"

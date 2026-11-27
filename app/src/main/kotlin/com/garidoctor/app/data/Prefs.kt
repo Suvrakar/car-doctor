@@ -21,13 +21,9 @@ class Prefs(context: Context) {
     val pro: StateFlow<Boolean> = _pro
     fun setPro(v: Boolean, code: String? = null) { sp.edit().putBoolean("pro", v).putString("pro_code", code).apply(); _pro.value = v }
 
-    private val _sos = MutableStateFlow(readSos())
-    val sosContacts: StateFlow<List<SosContact>> = _sos
-    private fun readSos(): List<SosContact> = (sp.getString("sos", "") ?: "").lines().filter { it.contains('|') }.map {
-        val (n, p) = it.split('|', limit = 2); SosContact(n, p)
-    }
-    fun setSos(list: List<SosContact>) {
-        sp.edit().putString("sos", list.joinToString("\n") { "${it.name.replace("|", " ")}|${it.phone}" }).apply(); _sos.value = list
+    init {
+        // Removed features: don't keep personal data (SOS phone numbers) they left behind.
+        if (sp.contains("sos") || sp.contains("share_driver")) sp.edit().remove("sos").remove("share_driver").apply()
     }
 
     // ---- Appearance ----
@@ -78,11 +74,6 @@ class Prefs(context: Context) {
         get() = sp.getLong("last_vehicle", -1L)
         set(v) { sp.edit().putLong("last_vehicle", v).apply() }
 
-    /** Put the driver's name, licence and phone on the shared ID QR and passport. */
-    var shareDriverDetails: Boolean
-        get() = sp.getBoolean("share_driver", true)
-        set(v) { sp.edit().putBoolean("share_driver", v).apply() }
-
     var lastNotifiedDay: Long
         get() = sp.getLong("last_notified_day", 0)
         set(v) { sp.edit().putLong("last_notified_day", v).apply() }
@@ -91,5 +82,3 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("asked_notif", false)
         set(v) { sp.edit().putBoolean("asked_notif", v).apply() }
 }
-
-data class SosContact(val name: String, val phone: String)

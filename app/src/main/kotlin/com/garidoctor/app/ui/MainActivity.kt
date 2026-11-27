@@ -158,8 +158,7 @@ private fun AppNav(vm: MainViewModel, startVehicle: Long, shortcut: String?) {
         popExitTransition = { if (lite) ExitTransition.None else fadeOut(tween(140)) + slideOutHorizontally(tween(200)) { it / 12 } },
     ) {
         composable("home") { HomeScreen(vm, onOpen = { nav.navigate("vehicle/$it") }, onAdd = { nav.navigate("add") }, onNav = { nav.navigate(it) }, bottomBar = { bar(Tab.GARAGE) }) }
-        composable("fleet") { FleetScreen(vm, null, onOpen = { nav.navigate("vehicle/$it") }, bottomBar = { bar(Tab.FLEET) }) }
-        composable("help") { GaragesScreen(vm, null, bottomBar = { bar(Tab.HELP) }) }
+        composable("mechanics") { GaragesScreen(vm, null, bottomBar = { bar(Tab.MECHANICS) }) }
         composable("settings") { SettingsScreen(vm, null, bottomBar = { bar(Tab.SETTINGS) }) }
         composable("add") { AddVehicleScreen(vm, onBack = back, onCreated = { id -> nav.popBackStack(); nav.navigate("vehicle/$id") }) }
         composable("vehicle/{id}?action={action}", listOf(navArgument("id") { type = NavType.LongType }, navArgument("action") { type = NavType.StringType; nullable = true; defaultValue = null })) {
@@ -169,13 +168,10 @@ private fun AppNav(vm: MainViewModel, startVehicle: Long, shortcut: String?) {
         composable("fuel/{id}", idArg) { FuelScreen(vm, it.arguments!!.getLong("id"), back) }
         composable("docs/{id}", idArg) { DocumentsScreen(vm, it.arguments!!.getLong("id"), back) }
         composable("history/{id}", idArg) { HistoryScreen(vm, it.arguments!!.getLong("id"), back, nav = { r -> nav.navigate(r) }) }
-        composable("vehicleid/{id}", idArg) { VehicleIdScreen(vm, it.arguments!!.getLong("id"), back) }
         composable("symptoms/{id}", idArg) { SymptomScreen(vm, it.arguments!!.getLong("id"), back, onGarages = { nav.navigate("garages") }) }
         composable("checks/{id}", idArg) { ChecksScreen(vm, it.arguments!!.getLong("id"), back) }
         composable("obd/{id}", idArg) { ObdScreen(vm, it.arguments!!.getLong("id"), back) }
         composable("odometer/{id}", idArg) { OdometerScreen(vm, it.arguments!!.getLong("id"), back) }
-        composable("battery/{id}", idArg) { BatteryScreen(vm, it.arguments!!.getLong("id"), back) }
-        composable("lights/{id}", idArg) { WarningLightsScreen(vm, it.arguments!!.getLong("id"), back) }
         composable("garages") { GaragesScreen(vm, back) }
         composable("inbox") { InboxScreen(vm, back) }
     }

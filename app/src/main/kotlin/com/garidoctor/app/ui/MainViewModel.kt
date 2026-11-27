@@ -12,7 +12,6 @@ import com.garidoctor.app.data.Garage
 import com.garidoctor.app.data.Garages
 import com.garidoctor.app.data.ServiceEntity
 import com.garidoctor.app.data.Snapshot
-import com.garidoctor.app.data.SosContact
 import com.garidoctor.app.data.SymptomEntity
 import com.garidoctor.app.data.VehicleEntity
 import com.garidoctor.app.data.VoltageEntity
@@ -50,7 +49,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val prefs = g.prefs
     val lang: StateFlow<Lang> = prefs.lang
     val pro: StateFlow<Boolean> = prefs.pro
-    val sos: StateFlow<List<SosContact>> = prefs.sosContacts
 
     /**
      * Everything the screens show. Database reads, joins and every vehicle's checkup run on a
@@ -126,7 +124,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setLang(l: Lang) = prefs.setLang(l)
     fun redeem(code: String): Boolean = ProCodes.isValid(code, BuildConfig.PRO_SALT).also { if (it) prefs.setPro(true, code.trim().uppercase()) }
-    fun setSos(list: List<SosContact>) = prefs.setSos(list)
 
     // ---- Play Billing ----
     val proPrice: StateFlow<String?> = g.billing.price

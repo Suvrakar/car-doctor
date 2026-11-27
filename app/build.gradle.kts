@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -24,16 +26,30 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         // Salt for offline promo codes. Override with -PgariProSalt=... for release builds.
         buildConfigField("String", "PRO_SALT", "\"${providers.gradleProperty("gariProSalt").getOrElse("garidoctor-dev-salt")}\"")
         // AdMob: Google's public TEST ids by default. Pass real ids for release:
         //   -PadmobAppId=ca-app-pub-xxx~yyy -PadmobRewardedId=ca-app-pub-xxx/zzz -PadmobBannerId=ca-app-pub-xxx/www
-        manifestPlaceholders["admobAppId"] = providers.gradleProperty("admobAppId").getOrElse("ca-app-pub-3940256099942544~3347511713")
         buildConfigField("String", "ADMOB_REWARDED", "\"${providers.gradleProperty("admobRewardedId").getOrElse("ca-app-pub-3940256099942544/5224354917")}\"")
+        manifestPlaceholders["admobAppId"] = providers.gradleProperty("admobAppId").getOrElse("ca-app-pub-3940256099942544~3347511713")
         buildConfigField("String", "ADMOB_BANNER", "\"${providers.gradleProperty("admobBannerId").getOrElse("ca-app-pub-3940256099942544/6300978111")}\"")
         // Play Console in-app product id for the one-time Pro unlock.
         buildConfigField("String", "PRO_PRODUCT_ID", "\"garidoctor_pro\"")
+    }
+
+    // Release signing from keystore.properties (git-ignored):
+    //   storeFile=/path/upload.jks  storePassword=…  keyAlias=upload  keyPassword=…
+    val keystoreProps = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
+        Properties().apply { f.inputStream().use { load(it) } }
+    }
+    signingConfigs {
+        if (keystoreProps != null) create("release") {
+            storeFile = file(keystoreProps.getProperty("storeFile"))
+            storePassword = keystoreProps.getProperty("storePassword")
+            keyAlias = keystoreProps.getProperty("keyAlias")
+            keyPassword = keystoreProps.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
@@ -41,7 +57,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            // Without keystore.properties a release build is debug-signed: fine for testing on a
+            // phone, refused for Play (see verifyReleaseConfig below).
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -53,7 +71,6 @@ android {
         compose = true
         buildConfig = true
     }
-    androidResources { noCompress += "tflite" }
 
     // Templates, symptom trees, fault codes and translations ship as Android assets: opening an
     // asset is far faster at startup than reading Java resources out of the APK.
@@ -99,8 +116,6 @@ dependencies {
     implementation(libs.androidx.splashscreen)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.exifinterface)
-    implementation(libs.zxing.core)
-    implementation(libs.tflite)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.config)
     implementation(libs.firebase.auth)
@@ -116,3 +131,21 @@ dependencies {
     implementation(libs.play.ads)
     testImplementation(libs.junit)
 }
+
+// A Play upload (bundleRelease) must not ship with dev secrets, test ads or the debug key.
+val verifyReleaseConfig by tasks.registering {
+    val salt = providers.gradleProperty("gariProSalt").orNull
+    val banner = providers.gradleProperty("admobBannerId").orNull
+    val appId = providers.gradleProperty("admobAppId").orNull
+    val rewarded = providers.gradleProperty("admobRewardedId").orNull
+    val signed = rootProject.file("keystore.properties").exists()
+    doLast {
+        val missing = buildList {
+            if (salt.isNullOrBlank()) add("-PgariProSalt (promo-code salt)")
+            if (banner.isNullOrBlank() || appId.isNullOrBlank() || rewarded.isNullOrBlank()) add("-PadmobAppId, -PadmobBannerId, -PadmobRewardedId (real AdMob ids)")
+            if (!signed) add("keystore.properties (upload key)")
+        }
+        if (missing.isNotEmpty()) throw GradleException("Release config incomplete:\n  " + missing.joinToString("\n  "))
+    }
+}
+tasks.matching { it.name == "bundleRelease" }.configureEach { dependsOn(verifyReleaseConfig) }

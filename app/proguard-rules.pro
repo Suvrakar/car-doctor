@@ -9,9 +9,12 @@
 -keepdirectories templates/**
 -keepdirectories symptoms/**
 -keepdirectories obd/**
-# TensorFlow Lite
--keep class org.tensorflow.** { *; }
--dontwarn org.tensorflow.**
+# Release builds: drop verbose/debug/info logging (warnings and errors stay).
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
 
 # usb-serial-for-android: the prober instantiates drivers from its table by reflection.
 -keep class com.hoho.android.usbserial.driver.** { *; }

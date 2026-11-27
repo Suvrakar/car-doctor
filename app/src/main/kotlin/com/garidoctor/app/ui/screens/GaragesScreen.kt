@@ -28,47 +28,35 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.garidoctor.app.data.Garages
-import com.garidoctor.app.data.SosContact
-import com.garidoctor.app.sos.Sos
+import com.garidoctor.app.util.Places
 import com.garidoctor.app.ui.*
 
 @Composable
 fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composable () -> Unit = {}) {
     val ctx = LocalContext.current
-    val st by vm.state.collectAsStateWithLifecycle()
-    val lang by vm.lang.collectAsStateWithLifecycle()
-    val contacts by vm.sos.collectAsStateWithLifecycle()
     var type by remember { mutableStateOf<String?>(null) }
     var hasLoc by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hasLoc = it }
-    val here = remember(hasLoc) { if (hasLoc) Sos.lastLocation(ctx) else null }
-    var sosOpen by remember { mutableStateOf(false) }
+    val here = remember(hasLoc) { if (hasLoc) Places.lastLocation(ctx) else null }
     val types = listOf("bike_mechanic" to t("Bike mechanic", "বাইক মেকানিক"), "car_workshop" to t("Car workshop", "কার ওয়ার্কশপ"),
         "battery_shop" to t("Easy-bike battery", "ইজি বাইক ব্যাটারি"), "cng_kit" to t("CNG kit", "সিএনজি কিট"))
     val list = vm.garages.filter { type == null || it.type == type }
         .sortedWith(compareByDescending<com.garidoctor.app.data.Garage> { it.featured }.thenBy { g -> here?.let { Garages.distanceKm(it.latitude, it.longitude, g.lat, g.lng) } ?: 0.0 })
 
-    Screen(t("Help & SOS", "সাহায্য ও SOS"), onBack, large = onBack == null, bottomBar = bottomBar) { pad ->
+    Screen(t("Mechanics", "মেকানিক"), onBack, large = onBack == null, bottomBar = bottomBar) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(Spacing.gutter, Spacing.s, Spacing.gutter, Spacing.xxl), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            item {
-                // Emergency action: large, high-contrast, icon-led — never an emoji.
-                Button(
-                    onClick = { if (!hasLoc) perm.launch(Manifest.permission.ACCESS_FINE_LOCATION); sosOpen = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = SosRed, contentColor = androidx.compose.ui.graphics.Color.White),
-                    shape = MaterialTheme.shapes.large,
-                    contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.l),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Default.Sos, null, Modifier.size(28.dp))
-                    Spacer(Modifier.width(Spacing.m))
-                    Column(Modifier.weight(1f)) {
-                        Text(t("Send SOS", "SOS পাঠান"), style = MaterialTheme.typography.titleMedium)
-                        Text(t("Share my location & problem by SMS or WhatsApp", "আমার লোকেশন ও সমস্যা SMS বা WhatsApp-এ পাঠান"),
-                            style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f))
+            if (!hasLoc) item {
+                // Distance sorting needs a rough location; ask once, in context, never on launch.
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(Spacing.l), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.MyLocation, null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(Spacing.m))
+                        Text(t("Show the nearest mechanics first", "সবচেয়ে কাছের মেকানিক আগে দেখান"), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { perm.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }) { Text(t("Allow", "অনুমতি")) }
                     }
                 }
             }
-            item { SectionHeader(t("Nearby help", "কাছাকাছি সাহায্য"), Modifier.padding(top = Spacing.s)) }
+            item { SectionHeader(t("Nearby mechanics", "কাছাকাছি মেকানিক")) }
             item {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     FilterChip(type == null, { type = null }, { Text(t("All", "সব")) })
@@ -102,8 +90,8 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
                             leadingContent = { IconBadge(garageIcon(g.type)) },
                             trailingContent = {
                                 Row {
-                                    if (g.phone.isNotBlank()) IconButton(onClick = { Sos.call(ctx, g.phone) }) { Icon(Icons.Default.Call, t("Call", "কল")) }
-                                    IconButton(onClick = { Sos.directions(ctx, g.lat, g.lng, g.name) }) { Icon(Icons.Default.Directions, t("Directions", "ম্যাপ"), tint = MaterialTheme.colorScheme.primary) }
+                                    if (g.phone.isNotBlank()) IconButton(onClick = { Places.call(ctx, g.phone) }) { Icon(Icons.Default.Call, t("Call", "কল")) }
+                                    IconButton(onClick = { Places.directions(ctx, g.lat, g.lng, g.name) }) { Icon(Icons.Default.Directions, t("Directions", "ম্যাপ"), tint = MaterialTheme.colorScheme.primary) }
                                 }
                             },
                             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
@@ -117,35 +105,6 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
             }
         }
     }
-
-    if (sosOpen) {
-        var vehicleId by remember { mutableStateOf(st.snapshot.vehicles.firstOrNull()?.id) }
-        var name by remember { mutableStateOf("") }
-        var phone by remember { mutableStateOf("") }
-        val v = st.snapshot.vehicles.firstOrNull { it.id == vehicleId }
-        val diag = st.snapshot.symptoms.filter { it.vehicleId == vehicleId && !it.resolved }.maxByOrNull { it.epochDay }?.summary
-            ?: vehicleId?.let { st.checkups[it] }?.health?.deductions?.firstOrNull()?.reason?.get(lang)
-        val text = Sos.message(lang, v?.nickname ?: "-", v?.registrationNo, diag, Sos.lastLocation(ctx))
-        AlertDialog(onDismissRequest = { sosOpen = false }, title = { Text("SOS") }, text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    st.snapshot.vehicles.forEach { ve -> FilterChip(vehicleId == ve.id, { vehicleId = ve.id }, { Text(ve.nickname) }) }
-                }
-                Text(text, style = MaterialTheme.typography.bodySmall)
-                contacts.forEach { c ->
-                    Row {
-                        Text(c.name, Modifier.weight(1f).padding(top = 12.dp))
-                        TextButton(onClick = { Sos.sms(ctx, c, text) }) { Text("SMS") }
-                        TextButton(onClick = { Sos.whatsapp(ctx, c, text) }) { Text("WhatsApp") }
-                    }
-                }
-                Text(t("Add a contact (mechanic / family)", "কন্টাক্ট যোগ করুন (মেকানিক / পরিবার)"), style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(name, { name = it }, label = { Text(t("Name", "নাম")) }, singleLine = true)
-                NumberField(phone, { phone = it }, t("Phone (01XXXXXXXXX)", "ফোন (০১XXXXXXXXX)"))
-                TextButton(enabled = name.isNotBlank() && phone.length >= 11, onClick = { vm.setSos(contacts + SosContact(name.trim(), phone)); name = ""; phone = "" }) { Text(t("Add", "যোগ")) }
-            }
-        }, confirmButton = { TextButton(onClick = { sosOpen = false }) { Text(t("Close", "বন্ধ")) } })
-    }
 }
 
 private fun garageIcon(type: String): ImageVector = when (type) {
@@ -155,6 +114,3 @@ private fun garageIcon(type: String): ImageVector = when (type) {
     "cng_kit" -> Icons.Default.LocalGasStation
     else -> Icons.Default.Build
 }
-
-/** Emergency red, the same in light and dark themes so SOS always reads as urgent (white text: 5.6:1 contrast). */
-private val SosRed = androidx.compose.ui.graphics.Color(0xFFC62828)

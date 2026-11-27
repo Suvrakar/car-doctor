@@ -17,14 +17,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.CarRepair
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.CarRepair
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.LocalHospital
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -213,15 +211,14 @@ fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifie
 
 // ───────────────────────────── Scaffold & navigation ─────────────────────────────
 
-enum class Tab(val route: String) { GARAGE("home"), FLEET("fleet"), HELP("help"), SETTINGS("settings") }
+enum class Tab(val route: String) { GARAGE("home"), MECHANICS("mechanics"), SETTINGS("settings") }
 
 @Composable
 fun MainNavBar(current: Tab, onSelect: (Tab) -> Unit) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = if (isSoft) 0.dp else 3.dp) {
         listOf(
             Triple(Tab.GARAGE, t("Garage", "গ্যারেজ"), Icons.Filled.DirectionsCar to Icons.Outlined.DirectionsCar),
-            Triple(Tab.FLEET, t("Fleet", "ফ্লিট"), Icons.Filled.Dashboard to Icons.Outlined.Dashboard),
-            Triple(Tab.HELP, t("Help & SOS", "সাহায্য ও SOS"), Icons.Filled.LocalHospital to Icons.Outlined.LocalHospital),
+            Triple(Tab.MECHANICS, t("Mechanics", "মেকানিক"), Icons.Filled.CarRepair to Icons.Outlined.CarRepair),
             Triple(Tab.SETTINGS, t("Settings", "সেটিংস"), Icons.Filled.Settings to Icons.Outlined.Settings),
         ).forEach { (tab, label, icons) ->
             NavigationBarItem(

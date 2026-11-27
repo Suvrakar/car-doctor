@@ -44,7 +44,7 @@ private enum class HistoryFilter(val kinds: Set<HistoryKind>?) {
     CHECKS(setOf(HistoryKind.CHECK, HistoryKind.PROBLEM, HistoryKind.LIVE_CHECK)),
 }
 
-/** Everything that happened to one vehicle, newest first, with what it cost. Printable as the passport. */
+/** Everything that happened to one vehicle, newest first, with what it cost. */
 @Composable
 fun HistoryScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, nav: (String) -> Unit) {
     val st by vm.state.collectAsStateWithLifecycle()
@@ -56,17 +56,13 @@ fun HistoryScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, nav: (String)
     var filter by rememberSaveable { mutableStateOf(HistoryFilter.ALL) }
     val months = remember(all, filter) { History.byMonth(History.filter(all, filter.kinds)) }
     val spend = remember(all) { History.spend(all, today()) }
-    val passport = rememberPassportAction(vm, id)
     var addMenu by remember { mutableStateOf(false) }
     var addExpense by remember { mutableStateOf(false) }
     var scanBill by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<HistoryEntry?>(null) }
     val locale = remember(lang) { Locale.forLanguageTag(lang.code) }
 
-    Screen(t("History", "ইতিহাস"), onBack, actions = {
-        IconButton(onClick = { passport(PassportMode.PRINT) }) { Icon(Icons.Default.Print, t("Print", "প্রিন্ট")) }
-        IconButton(onClick = { passport(PassportMode.SHARE) }) { Icon(Icons.Default.PictureAsPdf, t("Share PDF", "পিডিএফ শেয়ার")) }
-    }, fab = {
+    Screen(t("History", "ইতিহাস"), onBack, fab = {
         Box {
             ExtendedFloatingActionButton(onClick = { addMenu = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(t("Add bill", "বিল যোগ")) })
             DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {

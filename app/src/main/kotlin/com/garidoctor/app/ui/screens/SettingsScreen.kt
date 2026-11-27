@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Sos
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.FileUpload
@@ -49,7 +48,6 @@ import com.garidoctor.core.model.Lang
 fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composable () -> Unit = {}) {
     val lang by vm.lang.collectAsStateWithLifecycle()
     val pro by vm.pro.collectAsStateWithLifecycle()
-    val contacts by vm.sos.collectAsStateWithLifecycle()
     var showPro by remember { mutableStateOf(false) }
     var showLang by remember { mutableStateOf(false) }
     if (showLang) LanguageSheet(vm) { showLang = false }
@@ -67,18 +65,12 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
                 }
             }
             SectionCard(t("Car Doctor AI Pro", "কার ডক্টর AI প্রো"), icon = androidx.compose.material.icons.Icons.Default.WorkspacePremium) {
-                Text(if (pro) t("Pro is active ✓", "প্রো চালু আছে ✓") else t("Multiple vehicles, PDF passport, live OBD graphs, fleet mode, no ads.", "একাধিক গাড়ি, পিডিএফ পাসপোর্ট, লাইভ OBD গ্রাফ, ফ্লিট মোড, বিজ্ঞাপন নেই।"))
+                Text(if (pro) t("Pro is active ✓", "প্রো চালু আছে ✓") else t("Multiple vehicles, live OBD graphs, no ads.", "একাধিক গাড়ি, লাইভ OBD গ্রাফ, বিজ্ঞাপন নেই।"))
                 if (!pro) Button(onClick = { showPro = true }) { Text(t("Unlock / redeem code", "আনলক / কোড রিডিম")) }
             }
             AiSection(vm)
             NotificationsSection(vm)
             BackupSection(vm)
-            SectionCard(t("SOS contacts", "SOS কন্টাক্ট"), icon = androidx.compose.material.icons.Icons.Default.Sos) {
-                if (contacts.isEmpty()) Text(t("Add contacts from the SOS screen.", "SOS স্ক্রিন থেকে কন্টাক্ট যোগ করুন।"), style = MaterialTheme.typography.bodySmall)
-                contacts.forEach { c ->
-                    Row { Text("${c.name} · ${c.phone}", Modifier.weight(1f).padding(top = 12.dp)); TextButton(onClick = { vm.setSos(contacts - c) }) { Text(t("Remove", "সরান")) } }
-                }
-            }
             SectionCard(t("Privacy", "গোপনীয়তা"), icon = androidx.compose.material.icons.Icons.Default.PrivacyTip) {
                 Text(t("Your logs and photos stay on this phone. Nothing is uploaded unless you turn on backup.", "আপনার লগ ও ছবি এই ফোনেই থাকে। ব্যাকআপ চালু না করলে কিছুই আপলোড হয় না।"), style = MaterialTheme.typography.bodySmall)
                 Text(t("Diagnoses are possible causes only. Always confirm with a mechanic.", "রোগনির্ণয় শুধু সম্ভাব্য কারণ। সবসময় মেকানিক দিয়ে নিশ্চিত হোন।"), style = MaterialTheme.typography.bodySmall)

@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.garidoctor.app.passport.PassportPdf
 import com.garidoctor.app.ui.*
 import com.garidoctor.app.ui.theme.AppSurface
 import com.garidoctor.app.ui.theme.Spacing
@@ -35,7 +34,6 @@ import com.garidoctor.app.data.modelLabel
 import com.garidoctor.core.VehicleDoctor
 import com.garidoctor.core.fuel.FuelAnalyzer
 import com.garidoctor.core.health.DeductionKind
-import com.garidoctor.core.passport.VehiclePassport
 import com.garidoctor.core.pro.ProFeature
 import com.garidoctor.core.schedule.DueState
 import com.garidoctor.core.schedule.PartStatus
@@ -67,8 +65,6 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
         when (startAction) { "scan_paper" -> scanPaper = true; "scan_bill" -> scanBill = true }
     }
     val electric = VehicleDoctor.isElectric(rec.vehicle.energyType)
-    val passportAction = rememberPassportAction(vm, id)
-    val passport: () -> Unit = { passportAction(PassportMode.SHARE) }
 
     val actions = buildList {
         // The scanner first (it's the app's name), then the no-typing scans, then the log.
@@ -80,11 +76,7 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
         add(QuickAction(Icons.Default.HealthAndSafety, t("Doctor", "ডাক্তার")) { nav("symptoms/$id") })
         add(QuickAction(Icons.Default.History, t("History", "ইতিহাস")) { nav("history/$id") })
         add(QuickAction(Icons.Default.Description, t("Papers", "কাগজ")) { nav("docs/$id") })
-        add(QuickAction(Icons.Default.QrCode2, t("ID & QR", "পরিচয় ও QR")) { nav("vehicleid/$id") })
         add(QuickAction(Icons.Default.CameraAlt, t("Checks", "চেক")) { nav("checks/$id") })
-        add(QuickAction(Icons.Default.Warning, t("Lights", "লাইট")) { nav("lights/$id") })
-        if (electric) add(QuickAction(Icons.Default.BatteryStd, t("Battery", "ব্যাটারি")) { nav("battery/$id") })
-        add(QuickAction(Icons.Default.PictureAsPdf, t("Passport", "পাসপোর্ট"), passport))
     }
     val overdue = c.parts.filter { it.state == DueState.OVERDUE }
     val soon = c.parts.filter { it.state == DueState.DUE_SOON }
@@ -95,9 +87,6 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, t("More", "আরও")) }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(t("Edit vehicle", "গাড়ির তথ্য সম্পাদনা")) }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { menu = false; editing = true })
-            DropdownMenuItem(text = { Text(t("Vehicle ID & driver", "গাড়ির পরিচয় ও চালক")) }, leadingIcon = { Icon(Icons.Default.QrCode2, null) }, onClick = { menu = false; nav("vehicleid/$id") })
-            DropdownMenuItem(text = { Text(t("Share Vehicle Passport", "ভেহিকল পাসপোর্ট শেয়ার")) }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) }, onClick = { menu = false; passport() })
-            DropdownMenuItem(text = { Text(t("Print Vehicle Passport", "ভেহিকল পাসপোর্ট প্রিন্ট")) }, leadingIcon = { Icon(Icons.Default.Print, null) }, onClick = { menu = false; passportAction(PassportMode.PRINT) })
             DropdownMenuItem(text = { Text(t("Delete vehicle", "গাড়ি মুছুন")) }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { menu = false; confirmDelete = true })
         }
     }) { pad ->
