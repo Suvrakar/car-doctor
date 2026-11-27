@@ -65,6 +65,7 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
         when (startAction) { "scan_paper" -> scanPaper = true; "scan_bill" -> scanBill = true }
     }
     val electric = VehicleDoctor.isElectric(rec.vehicle.energyType)
+    val editPhoto = rememberVehiclePhotoEditor(vm, v)
 
     val actions = buildList {
         // The scanner first (it's the app's name), then the no-typing scans, then the log.
@@ -87,6 +88,7 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, t("More", "আরও")) }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(t("Edit vehicle", "গাড়ির তথ্য সম্পাদনা")) }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { menu = false; editing = true })
+            DropdownMenuItem(text = { Text(t("Vehicle photo", "গাড়ির ছবি")) }, leadingIcon = { Icon(Icons.Default.PhotoCamera, null) }, onClick = { menu = false; editPhoto() })
             DropdownMenuItem(text = { Text(t("Delete vehicle", "গাড়ি মুছুন")) }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { menu = false; confirmDelete = true })
         }
     }) { pad ->

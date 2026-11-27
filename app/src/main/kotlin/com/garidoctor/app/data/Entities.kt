@@ -31,6 +31,8 @@ data class VehicleEntity(
     // automatically once that model is added (bundled or via Remote Config `models_<type>`).
     val customBrand: String? = null,
     val customModel: String? = null,
+    /** Schema v4: the owner's own photo of this vehicle, under files/photos (never uploaded). */
+    val photoPath: String? = null,
 )
 
 /** "Toyota Corolla Axio": the catalogue preset if linked, else what the user typed; null if neither. */

@@ -183,7 +183,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun io(block: suspend () -> Unit) { viewModelScope.launch { block() } }
     fun addVehicle(v: VehicleEntity, onDone: (Long) -> Unit) = viewModelScope.launch { onDone(repo.addVehicle(v)) }
     fun updateVehicle(v: VehicleEntity) = io { repo.updateVehicle(v) }
-    fun deleteVehicle(v: VehicleEntity) = io { repo.deleteVehicle(v) }
+    fun deleteVehicle(v: VehicleEntity) = io { repo.deleteVehicle(v); com.garidoctor.app.ui.screens.VehiclePhotos.delete(v.photoPath) }
     fun updateOdometer(id: Long, km: Int, source: String, onResult: (Boolean) -> Unit = {}) = viewModelScope.launch { onResult(repo.updateOdometer(id, km, source)) }
     fun addService(s: ServiceEntity) = io { repo.addService(s) }
     fun deleteService(id: Long) = io { repo.deleteService(id) }

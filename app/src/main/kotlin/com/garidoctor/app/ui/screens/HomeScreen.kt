@@ -3,6 +3,7 @@
 package com.garidoctor.app.ui.screens
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
@@ -122,11 +123,16 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
         ) {
             item {
                 val open = tasks.size
-                Text(
-                    if (open == 0) t("All vehicles are in good shape.", "সব গাড়ি ভালো অবস্থায় আছে।")
-                    else t("$open thing(s) need your attention", "${n(open)}টি বিষয়ে মনোযোগ দরকার"),
-                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (open == 0) Icons.Default.CheckCircle else Icons.Default.Info, null, Modifier.size(20.dp),
+                        tint = if (open == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary)
+                    Spacer(Modifier.width(Spacing.s))
+                    Text(
+                        if (open == 0) t("All vehicles are in good shape", "সব গাড়ি ভালো অবস্থায় আছে")
+                        else t("$open thing(s) need your attention", "${n(open)}টি বিষয়ে মনোযোগ দরকার"),
+                        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             // Type filter appears once the garage holds more than one kind of vehicle.
             if (types.size > 1) item {
@@ -140,9 +146,13 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
                 }
             }
             items(shownVehicles, key = { it.id }) { v ->
-                VehicleCard(v, st.checkups[v.id], st.snapshot.records[v.id], st.registry.template(v.templateId)?.let { tpl ->
-                    listOfNotNull(tpl.name.tr(), v.modelLabel(tpl)).joinToString(" · ")
-                } ?: "", obd = st.registry.template(v.templateId)?.supportsObd == true, onOpen = { onOpen(v.id) }, onOdometer = { onNav("odometer/${v.id}") }, onAction = { a -> onNav(when (a) { "fuel" -> "fuel/${v.id}"; "service" -> "service/${v.id}"; "obd" -> "obd/${v.id}"; else -> "vehicle/${v.id}?action=$a" }) })
+                val tpl = st.registry.template(v.templateId)
+                val editPhoto = rememberVehiclePhotoEditor(vm, v)
+                // The nickname is often the model already; show the model (or type) and plate underneath.
+                val model = tpl?.let { v.modelLabel(it) }
+                VehicleCard(v, st.checkups[v.id], st.snapshot.records[v.id],
+                    listOfNotNull(model?.takeIf { it != v.nickname } ?: tpl?.name?.tr(), v.registrationNo).joinToString(" · "),
+                    onPhoto = editPhoto, obd = st.registry.template(v.templateId)?.supportsObd == true, onOpen = { onOpen(v.id) }, onOdometer = { onNav("odometer/${v.id}") }, onAction = { a -> onNav(when (a) { "fuel" -> "fuel/${v.id}"; "service" -> "service/${v.id}"; "obd" -> "obd/${v.id}"; else -> "vehicle/${v.id}?action=$a" }) })
             }
             if (tasks.isNotEmpty()) {
                 item { SectionHeader(t("Needs attention", "মনোযোগ দরকার")) }
@@ -163,43 +173,81 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
         }
     }
     if (showPro) ProDialog(vm, t("The free version supports one vehicle. Unlock Pro for multiple vehicles, live OBD graphs and no ads.",
-        "ফ্রি ভার্সনে একটি গাড়ি। একাধিক গাড়ি, পিডিএফ পাসপোর্ট, লাইভ OBD গ্রাফ ও ফ্লিট মোডের জন্য প্রো আনলক করুন।")) { showPro = false }
+        "ফ্রি ভার্সনে একটি গাড়ি। একাধিক গাড়ি, লাইভ OBD গ্রাফ ও বিজ্ঞাপনমুক্ত ব্যবহারের জন্য প্রো আনলক করুন।")) { showPro = false }
 }
 
 @Composable
-private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, subtitle: String, obd: Boolean, onOpen: () -> Unit, onOdometer: () -> Unit, onAction: (String) -> Unit) {
+private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, subtitle: String, onPhoto: () -> Unit, obd: Boolean, onOpen: () -> Unit, onOdometer: () -> Unit, onAction: (String) -> Unit) {
     val score = c?.health?.score ?: 100
     val overdue = c?.parts?.count { it.state == DueState.OVERDUE } ?: 0
     val papers = rec?.documents?.count { DocumentExpiry.status(it, today()).state != ExpiryState.VALID } ?: 0
     AppSurface(Modifier.fillMaxWidth(), radius = 28.dp, elevation = 8.dp, onClick = onOpen, contentDescription = v.nickname) {
-        Column(Modifier.padding(Spacing.l)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ScoreRing(score, 84.dp, 9.dp)
-                Spacer(Modifier.width(Spacing.l))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(v.nickname, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    c?.health?.band?.let { StatusPill(it.label.tr(), it.tone(), Modifier.padding(top = 6.dp)) }
+        Column {
+            VehicleHeader(v, subtitle, onPhoto)
+            Column(Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.l, bottom = Spacing.s)) {
+                // Health at a glance: the score, its band, and the one thing worth knowing.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ScoreRing(score, 64.dp, 7.dp)
+                    Spacer(Modifier.width(Spacing.l))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        c?.health?.band?.let { StatusPill(it.label.tr(), it.tone()) }
+                        Text(c?.health?.deductions?.firstOrNull()?.reason?.tr() ?: t("Nothing needs attention", "কিছুই দেখার দরকার নেই"),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Gap(Spacing.m)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    AssistChip(onClick = onOdometer, label = { Text("${n(v.odometerKm)} ${t("km", "কিমি")}") },
+                        leadingIcon = { Icon(Icons.Outlined.Speed, null, Modifier.size(AssistChipDefaults.IconSize)) })
+                    if (overdue > 0) StatusPill(t("$overdue overdue", "${n(overdue)}টি বাকি"), Tone.BAD, Modifier.align(Alignment.CenterVertically))
+                    if (papers > 0) StatusPill(t("$papers paper(s)", "${n(papers)}টি কাগজ"), Tone.WARN, Modifier.align(Alignment.CenterVertically))
+                }
+                HorizontalDivider(Modifier.padding(top = Spacing.m, bottom = Spacing.xs), color = MaterialTheme.colorScheme.outlineVariant)
+                Row(Modifier.fillMaxWidth()) {
+                    if (obd) QuickButton(Icons.Default.Sensors, t("OBD scan", "OBD স্ক্যান")) { onAction("obd") }
+                    QuickButton(Icons.Default.Build, t("Service log", "সার্ভিস লগ")) { onAction("service") }
+                    QuickButton(Icons.Default.Receipt, t("Scan bill", "বিল স্ক্যান")) { onAction("scan_bill") }
+                    QuickButton(Icons.Default.DocumentScanner, t("Scan paper", "কাগজ স্ক্যান")) { onAction("scan_paper") }
                 }
             }
-            c?.health?.deductions?.firstOrNull()?.let {
-                Gap(Spacing.m)
-                Text(it.reason.tr(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * The card's top: the owner's photo of this exact vehicle with the name over a dark scrim, or,
+ * until there is one, a tinted panel with the vehicle-type illustration and an "Add photo" button.
+ */
+@Composable
+private fun VehicleHeader(v: VehicleEntity, subtitle: String, onPhoto: () -> Unit) {
+    val photo = rememberVehiclePhoto(v.photoPath)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    Box(Modifier.fillMaxWidth().aspectRatio(2f).clip(shape)) {
+        if (photo != null) {
+            androidx.compose.foundation.Image(photo, v.nickname, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                0.45f to androidx.compose.ui.graphics.Color.Transparent, 1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f))))
+        } else {
+            val cs = MaterialTheme.colorScheme
+            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(cs.primaryContainer, cs.surfaceContainerHighest))))
+            Icon(vehicleIcon(v.templateId), null, tint = cs.primary.copy(alpha = 0.18f),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = Spacing.l, top = Spacing.xl).size(104.dp))
+        }
+        val fg = if (photo != null) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface
+        Column(Modifier.align(Alignment.BottomStart).padding(Spacing.l).fillMaxWidth(0.8f)) {
+            Text(v.nickname, style = MaterialTheme.typography.headlineSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (photo != null) {
+            FilledTonalIconButton(onClick = onPhoto, modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.s),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f), contentColor = androidx.compose.ui.graphics.Color.White)) {
+                Icon(Icons.Default.PhotoCamera, t("Change photo", "ছবি বদলান"))
             }
-            Gap(Spacing.m)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                AssistChip(onClick = onOdometer, label = { Text("${n(v.odometerKm)} ${t("km", "কিমি")}") },
-                    leadingIcon = { Icon(Icons.Outlined.Speed, null, Modifier.size(AssistChipDefaults.IconSize)) })
-                if (overdue > 0) StatusPill(t("$overdue overdue", "${n(overdue)}টি বাকি"), Tone.BAD, Modifier.align(Alignment.CenterVertically))
-                if (papers > 0) StatusPill(t("$papers paper(s)", "${n(papers)}টি কাগজ"), Tone.WARN, Modifier.align(Alignment.CenterVertically))
-            }
-            // One tap to the three most common jobs, without opening the vehicle first.
-            HorizontalDivider(Modifier.padding(top = Spacing.m, bottom = Spacing.xs), color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.fillMaxWidth()) {
-                QuickButton(Icons.Default.DocumentScanner, t("Scan paper", "কাগজ স্ক্যান")) { onAction("scan_paper") }
-                QuickButton(Icons.Default.Receipt, t("Scan bill", "বিল স্ক্যান")) { onAction("scan_bill") }
-                QuickButton(Icons.Default.Build, t("Service log", "সার্ভিস লগ")) { onAction("service") }
-                if (obd) QuickButton(Icons.Default.Sensors, t("OBD scan", "OBD স্ক্যান")) { onAction("obd") }
+        } else {
+            FilledTonalButton(onClick = onPhoto, modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.m),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+                Icon(Icons.Default.AddAPhoto, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Add photo", "ছবি যোগ"))
             }
         }
     }
