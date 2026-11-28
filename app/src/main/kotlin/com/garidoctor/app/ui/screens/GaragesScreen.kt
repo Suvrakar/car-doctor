@@ -85,23 +85,31 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
 
     LaunchedEffect(hasLoc) {
         if (!hasLoc) return@LaunchedEffect
-        here = Places.lastLocation(ctx) // instant, possibly stale
-        locating = true; currentLocation(ctx)?.let { here = it }; locating = false
+        // Start at once from what we already know (the phone's last fix, or where the user last searched),
+        // then refine with a fresh fix; small moves don't restart the search (see the ~1 km cell key below).
+        here = Places.lastLocation(ctx) ?: Nearby.lastPosition(ctx)?.let { (la, lo) -> Location("saved").apply { latitude = la; longitude = lo } }
+        locating = true; currentLocation(ctx)?.let { here = it; Nearby.rememberPosition(ctx, it.latitude, it.longitude) }; locating = false
     }
     LaunchedEffect(here?.latitude?.let { "%.2f".format(it) }, here?.longitude?.let { "%.2f".format(it) }) {
         here?.let { area = Nearby.areaName(it.latitude, it.longitude, english) }
     }
-    LaunchedEffect(kind, here?.latitude?.let { "%.3f".format(it) }, here?.longitude?.let { "%.3f".format(it) }, retry) {
+    LaunchedEffect(kind, here?.latitude?.let { "%.2f".format(it) }, here?.longitude?.let { "%.2f".format(it) }, retry) {
         val l = here ?: return@LaunchedEffect
-        loading = true; failed = false
-        results = try {
-            Nearby.search(kind, l.latitude, l.longitude, english)
+        failed = false
+        // Stale-while-revalidate: show what we had for this spot instantly, refresh quietly behind it.
+        val cached = Nearby.cached(ctx, kind, l.latitude, l.longitude, english)
+        results = cached
+        loading = cached == null
+        try {
+            results = Nearby.search(ctx, kind, l.latitude, l.longitude, english, fresh = cached != null || retry > 0)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e // a newer search (better location / other chip) replaced this one
         } catch (e: Exception) {
-            failed = true; if (com.garidoctor.app.BuildConfig.DEBUG) android.util.Log.w("Nearby", "search failed", e); null
+            if (cached == null) failed = true
+            if (com.garidoctor.app.BuildConfig.DEBUG) android.util.Log.w("Nearby", "search failed", e)
         }
         loading = false
+        Nearby.prefetch(ctx, l.latitude, l.longitude, english, except = kind)
     }
     val featured = remember { vm.garages.filter { !it.sample } }
     val list = results.orEmpty()
@@ -164,7 +172,7 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
                         }
                     }
                 }
-                here == null || loading -> item { ListGroup { repeat(5) { i -> if (i > 0) RowDivider(); SkeletonRow() } } }
+                (here == null || loading) && results == null -> item { ListGroup { repeat(5) { i -> if (i > 0) RowDivider(); SkeletonRow() } } }
                 failed -> item {
                     ListGroup {
                         ListItem(headlineContent = { Text(t("Couldn't search right now", "এখন খোঁজা যাচ্ছে না")) },

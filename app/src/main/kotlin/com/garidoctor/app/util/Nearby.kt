@@ -56,22 +56,64 @@ object Nearby {
     private val GENERIC = setOf("car", "cars", "mechanic", "car repair", "car_repair", "fuel", "petrol pump", "tyres", "tyre", "car wash",
         "motorcycle", "motorcycle repair", "motorcycle_repair", "car parts", "car_parts", "garage", "workshop")
 
-    suspend fun search(kind: PlaceKind, lat: Double, lng: Double, english: Boolean = true): List<NearbyPlace> = withContext(Dispatchers.IO) {
+    /** ~1 km grid cell: small moves (a better GPS fix, walking down the road) reuse the same results. */
+    private fun cell(lat: Double, lng: Double) = "%.2f,%.2f".format(java.util.Locale.US, lat, lng)
+    private fun key(kind: PlaceKind, lat: Double, lng: Double, english: Boolean) = "$kind:${cell(lat, lng)}:$english"
+    private const val DAY_MS = 24 * 60 * 60 * 1000L
+
+    /** Results kept from an earlier search here (memory, then disk, up to a day old); null if none. */
+    fun cached(context: Context, kind: PlaceKind, lat: Double, lng: Double, english: Boolean): List<NearbyPlace>? {
+        val k = key(kind, lat, lng, english)
+        cache[k]?.let { return it }
+        return runCatching {
+            val f = java.io.File(context.cacheDir, "nearby/${k.replace(':', '_')}.json")
+            if (!f.exists() || System.currentTimeMillis() - f.lastModified() > DAY_MS) return null
+            val arr = org.json.JSONArray(f.readText())
+            (0 until arr.length()).map { i -> arr.getJSONObject(i).let { o ->
+                val plat = o.getDouble("lat"); val plng = o.getDouble("lng")
+                NearbyPlace(o.optString("name").ifBlank { null }, kind, plat, plng, o.optString("phone").ifBlank { null },
+                    o.optString("address").ifBlank { null }, o.optString("hours").ifBlank { null }, o.optBoolean("cng"), Garages.distanceKm(lat, lng, plat, plng))
+            } }.sortedBy { it.distanceKm }.also { cache[k] = it }
+        }.getOrNull()
+    }
+
+    private fun store(context: Context, k: String, list: List<NearbyPlace>) = runCatching {
+        val dir = java.io.File(context.cacheDir, "nearby").apply { mkdirs() }
+        val arr = org.json.JSONArray()
+        list.forEach { p -> arr.put(JSONObject().put("name", p.name ?: "").put("lat", p.lat).put("lng", p.lng).put("phone", p.phone ?: "")
+            .put("address", p.address ?: "").put("hours", p.hours ?: "").put("cng", p.cng)) }
+        java.io.File(dir, "${k.replace(':', '_')}.json").writeText(arr.toString())
+    }
+
+    suspend fun search(context: Context, kind: PlaceKind, lat: Double, lng: Double, english: Boolean = true, fresh: Boolean = false): List<NearbyPlace> = withContext(Dispatchers.IO) {
+        val k = key(kind, lat, lng, english)
+        if (!fresh) cache[k]?.let { return@withContext it.map { p -> p.copy(distanceKm = Garages.distanceKm(lat, lng, p.lat, p.lng)) }.sortedBy { it.distanceKm } }
         val la = "%.3f".format(java.util.Locale.US, lat).toDouble(); val lo = "%.3f".format(java.util.Locale.US, lng).toDouble()
-        val key = "$kind:$la:$lo:$english"
-        cache[key]?.let { return@withContext it }
-        // Widen the circle until there are a few results: a city block first, the district after.
+        // One request covers a town (10 km); only rural areas with almost nothing nearby widen to 40 km.
         var out = emptyList<NearbyPlace>()
-        var lastError: Exception? = null
-        for (radiusKm in listOf(5, 15, 40)) {
+        for (radiusKm in listOf(10, 40)) {
             out = try { photon(kind, la, lo, radiusKm, lat, lng, english) } catch (e: Exception) {
-                lastError = e
-                OVERPASS.firstNotNullOfOrNull { url -> runCatching { overpass(url, kind, la, lo, radiusKm * 1000, lat, lng) }.getOrNull() }
-                    ?: throw lastError!!
+                OVERPASS.firstNotNullOfOrNull { url -> runCatching { overpass(url, kind, la, lo, radiusKm * 1000, lat, lng) }.getOrNull() } ?: throw e
             }
-            if (out.size >= 5) break
+            if (out.size >= 3) break
         }
-        out.also { cache[key] = it }
+        out.also { cache[k] = it; store(context, k, it) }
+    }
+
+    /** Fills the cache for the other categories in the background, so switching chips is instant. */
+    suspend fun prefetch(context: Context, lat: Double, lng: Double, english: Boolean, except: PlaceKind) {
+        PlaceKind.searchable.filter { it != except && cached(context, it, lat, lng, english) == null }.forEach { k ->
+            runCatching { search(context, k, lat, lng, english) }
+            kotlinx.coroutines.delay(300) // be polite to the free server
+        }
+    }
+
+    /** The last position the user searched from, so the next visit can start instantly. */
+    fun rememberPosition(context: Context, lat: Double, lng: Double) =
+        context.getSharedPreferences("nearby", Context.MODE_PRIVATE).edit().putFloat("lat", lat.toFloat()).putFloat("lng", lng.toFloat()).apply()
+
+    fun lastPosition(context: Context): Pair<Double, Double>? = context.getSharedPreferences("nearby", Context.MODE_PRIVATE).let { sp ->
+        if (sp.contains("lat")) sp.getFloat("lat", 0f).toDouble() to sp.getFloat("lng", 0f).toDouble() else null
     }
 
     private fun get(url: String, timeoutMs: Int): String {
@@ -84,8 +126,8 @@ object Nearby {
 
     private fun photon(kind: PlaceKind, la: Double, lo: Double, radiusKm: Int, myLat: Double, myLng: Double, english: Boolean): List<NearbyPlace> {
         val tags = kind.osm.joinToString("") { "&osm_tag=" + it.replace('=', ':') }
-        val url = "https://photon.komoot.io/reverse?lat=$la&lon=$lo&radius=$radiusKm&limit=40$tags" + if (english) "&lang=en" else ""
-        val feats = JSONObject(get(url, 12_000)).optJSONArray("features") ?: return emptyList()
+        val url = "https://photon.komoot.io/reverse?lat=$la&lon=$lo&radius=$radiusKm&limit=50$tags" + if (english) "&lang=en" else ""
+        val feats = JSONObject(get(url, 8_000)).optJSONArray("features") ?: return emptyList()
         return (0 until feats.length()).mapNotNull { i ->
             val f = feats.getJSONObject(i)
             val c = f.optJSONObject("geometry")?.optJSONArray("coordinates") ?: return@mapNotNull null
