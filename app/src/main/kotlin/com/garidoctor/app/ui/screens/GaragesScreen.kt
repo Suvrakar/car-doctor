@@ -43,6 +43,8 @@ import com.garidoctor.app.util.NearbyPlace
 import com.garidoctor.app.util.PlaceKind
 import com.garidoctor.app.util.Places
 import com.garidoctor.app.util.currentLocation
+import com.garidoctor.app.util.isAhead
+import com.garidoctor.app.util.travelling
 import kotlinx.coroutines.launch
 
 /** Whatever the details sheet is showing: a saved place, a map result, or a featured garage. */
@@ -86,15 +88,31 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
     LaunchedEffect(hasLoc) {
         if (!hasLoc) return@LaunchedEffect
         // Start at once from what we already know (the phone's last fix, or where the user last searched),
-        // then refine with a fresh fix; small moves don't restart the search (see the ~1 km cell key below).
+        // then refine with a fresh fix.
         here = Places.lastLocation(ctx) ?: Nearby.lastPosition(ctx)?.let { (la, lo) -> Location("saved").apply { latitude = la; longitude = lo } }
         locating = true; currentLocation(ctx)?.let { here = it; Nearby.rememberPosition(ctx, it.latitude, it.longitude) }; locating = false
     }
-    LaunchedEffect(here?.latitude?.let { "%.2f".format(it) }, here?.longitude?.let { "%.2f".format(it) }) {
-        here?.let { area = Nearby.areaName(it.latitude, it.longitude, english) }
+    // Live position while this screen is visible (stops in the background): distances and order follow
+    // the user for free; a new search only happens when they reach a new ~1 km area (see searchCell).
+    val live by remember(hasLoc) { if (hasLoc) com.garidoctor.app.util.locationUpdates(ctx) else kotlinx.coroutines.flow.emptyFlow() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    LaunchedEffect(live) { live?.let { here = it; Nearby.rememberPosition(ctx, it.latitude, it.longitude) } }
+    val moving = live?.travelling() == true
+    // The area searched last; a new search waits until the user is ~800 m from it and 20 s have passed.
+    var searchAt by remember { mutableStateOf<Location?>(null) }
+    var searchedAtMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(here) {
+        val h = here ?: return@LaunchedEffect
+        val last = searchAt
+        val d = last?.let { h.distanceTo(it) }
+        // Big jumps (a stale saved position, a long tunnel) refresh at once; normal driving at most every 20 s.
+        if (d == null || d > 3000f || (d > 800f && System.currentTimeMillis() - searchedAtMs > 20_000)) { searchAt = h; searchedAtMs = System.currentTimeMillis() }
     }
-    LaunchedEffect(kind, here?.latitude?.let { "%.2f".format(it) }, here?.longitude?.let { "%.2f".format(it) }, retry) {
-        val l = here ?: return@LaunchedEffect
+    LaunchedEffect(searchAt) {
+        searchAt?.let { area = Nearby.areaName(it.latitude, it.longitude, english) }
+    }
+    LaunchedEffect(kind, searchAt, retry) {
+        val l = searchAt ?: return@LaunchedEffect
         failed = false
         // Stale-while-revalidate: show what we had for this spot instantly, refresh quietly behind it.
         val cached = Nearby.cached(ctx, kind, l.latitude, l.longitude, english)
@@ -112,7 +130,15 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
         Nearby.prefetch(ctx, l.latitude, l.longitude, english, except = kind)
     }
     val featured = remember { vm.garages.filter { !it.sample } }
-    val list = results.orEmpty()
+    // Re-sorted on every position update, on the phone (no network): nearest first, favouring places
+    // ahead of the user while driving.
+    val list = remember(results, here, moving) {
+        val h = here
+        results.orEmpty().map { p -> if (h == null) p else p.copy(distanceKm = Garages.distanceKm(h.latitude, h.longitude, p.lat, p.lng)) }
+            // Places behind count as 3× as far: one just behind still beats one far ahead, but you're
+            // not sent back past where you've been.
+            .sortedBy { if (moving && h != null && !h.isAhead(it.lat, it.lng)) it.distanceKm * 3 else it.distanceKm }
+    }
     val shown = if (showAll) list else list.take(8)
 
     Screen(t("Nearby", "কাছাকাছি"), onBack, large = onBack == null, bottomBar = bottomBar,
@@ -127,6 +153,7 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
                             Spacer(Modifier.width(6.dp))
                             Text(when {
                                 here == null -> t("Finding your location…", "আপনার লোকেশন খোঁজা হচ্ছে…")
+                                moving -> t("Updating as you move", "চলার সাথে আপডেট হচ্ছে") + (area?.let { " · $it" } ?: "")
                                 area != null -> area!!
                                 else -> t("Around you", "আপনার আশেপাশে")
                             }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -193,7 +220,8 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
                             if (i > 0) RowDivider()
                             val name = p.name ?: p.kind.label.tr()
                             val isSaved = saved.firstOrNull { it.lat != null && it.lng != null && Garages.distanceKm(it.lat, it.lng, p.lat, p.lng) < 0.03 }
-                            PlaceListRow(p.kind.icon(), name, p.address ?: p.kind.label.tr(), p.distanceKm, saved = isSaved != null) {
+                            val dir = if (moving && here != null) (if (here!!.isAhead(p.lat, p.lng)) t("Ahead", "সামনে") else t("Behind", "পেছনে")) else null
+                            PlaceListRow(p.kind.icon(), name, listOfNotNull(dir, p.address ?: p.kind.label.tr()).joinToString(" · "), p.distanceKm, saved = isSaved != null) {
                                 details = PlaceDetails(name, p.kind, p.lat, p.lng, p.phone, p.address, p.distanceKm, saved = isSaved)
                             }
                         }

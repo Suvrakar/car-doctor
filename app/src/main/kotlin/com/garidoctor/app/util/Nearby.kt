@@ -12,6 +12,7 @@ import android.os.Looper
 import com.garidoctor.app.data.Garages
 import com.garidoctor.core.model.L10n
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -218,4 +219,36 @@ suspend fun currentLocation(context: Context): Location? = withContext(Dispatche
         }
     }
     fresh ?: Places.lastLocation(context)
+}
+
+/**
+ * Position updates while the caller is collecting (the Nearby screen collects only while visible):
+ * every ~10 s or 150 m, from the network provider (cheap) and GPS (accurate when available).
+ * No background location: the flow stops as soon as collection stops.
+ */
+@SuppressLint("MissingPermission")
+fun locationUpdates(context: Context, intervalMs: Long = 10_000, minMeters: Float = 150f): kotlinx.coroutines.flow.Flow<Location> = kotlinx.coroutines.flow.callbackFlow {
+    val lm = context.getSystemService(LocationManager::class.java) ?: run { close(); return@callbackFlow }
+    val listener = object : LocationListener {
+        override fun onLocationChanged(l: Location) { trySend(l) }
+        @Deprecated("Deprecated in Java") override fun onStatusChanged(p: String?, s: Int, b: android.os.Bundle?) {}
+        override fun onProviderDisabled(provider: String) {}
+        override fun onProviderEnabled(provider: String) {}
+    }
+    try {
+        listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+            .forEach { lm.requestLocationUpdates(it, intervalMs, minMeters, listener, Looper.getMainLooper()) }
+    } catch (_: SecurityException) { close() }
+    awaitClose { lm.removeUpdates(listener) }
+}
+
+/** Moving fast enough that "ahead of me" means something (≈ 18 km/h), with a usable heading. */
+fun Location.travelling(): Boolean = hasSpeed() && speed > 5f && hasBearing()
+
+/** True when [lat],[lng] lies within ±70° of the direction of travel. */
+fun Location.isAhead(lat: Double, lng: Double): Boolean {
+    val to = Location("p").apply { latitude = lat; longitude = lng }
+    val diff = ((bearingTo(to) - bearing + 540f) % 360f) - 180f
+    return kotlin.math.abs(diff) <= 70f
 }
