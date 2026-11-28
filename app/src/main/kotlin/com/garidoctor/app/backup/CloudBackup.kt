@@ -33,6 +33,22 @@ class CloudBackup(private val context: Context) {
             .set(mapOf("backup" to json, "updatedEpochDay" to epochDay, "format" to 1)).await()
     }
 
+    /**
+     * Deletes the cloud backup, the AI usage counters and the account itself. Firebase may ask for a
+     * recent sign-in first; then [RecentLoginRequired] is thrown and the user signs in and retries.
+     */
+    suspend fun deleteAccount() {
+        val user = auth.currentUser ?: error("Not signed in")
+        val db = FirebaseFirestore.getInstance()
+        // Children first (Firestore doesn't cascade), then the backup document, then the sign-in.
+        db.collection("users").document(user.uid).collection("devices").get().await().documents.forEach { it.reference.delete().await() }
+        db.collection("usage").document(user.uid).collection("days").get().await().documents.forEach { it.reference.delete().await() }
+        db.collection("users").document(user.uid).delete().await()
+        try { user.delete().await() }
+        catch (e: com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) { throw RecentLoginRequired() }
+    }
+    class RecentLoginRequired : Exception("Please sign in again, then delete")
+
     suspend fun download(): String? {
         val uid = auth.currentUser?.uid ?: error("Not signed in")
         return FirebaseFirestore.getInstance().collection("users").document(uid).get().await().getString("backup")

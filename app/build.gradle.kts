@@ -129,6 +129,7 @@ dependencies {
     implementation(libs.billing)
     implementation(libs.usb.serial) // USB ELM327 cables (FTDI, CH340, CP210x, PL2303, CDC-ACM)
     implementation(libs.play.ads)
+    implementation(libs.ump) // GDPR/UK consent for AdMob
     testImplementation(libs.junit)
 }
 

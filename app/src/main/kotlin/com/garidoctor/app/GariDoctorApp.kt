@@ -85,7 +85,6 @@ class GariDoctorApp : Application() {
                     runCatching { repository.linkCustomModels(_registry.value) } // new remote models may match typed-in ones
                 } }
             }
-            if (!prefs.pro.value) Ads.init(this@GariDoctorApp) // MobileAds may initialise off the main thread
         }
     }
 

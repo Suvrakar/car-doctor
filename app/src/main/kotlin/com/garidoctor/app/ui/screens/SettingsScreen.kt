@@ -173,6 +173,16 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
                 SettingsGroup {
                     NavRow(Icons.Outlined.Info, "OBD2: Car Doctor AI", t("Version ${BuildConfig.VERSION_NAME}", "সংস্করণ ${BuildConfig.VERSION_NAME}"), chevron = false) {}
                     RowDivider()
+                    NavRow(Icons.Outlined.Policy, t("Privacy policy", "গোপনীয়তা নীতি"), null, external = true) { openUrl(ctx, PRIVACY_URL) }
+                    RowDivider()
+                    NavRow(Icons.Outlined.DeleteForever, t("Delete my data", "আমার তথ্য মুছুন"), t("What's stored and how to delete it", "কী রাখা হয় ও কীভাবে মুছবেন"), external = true) { openUrl(ctx, DELETE_URL) }
+                    if (remember { com.garidoctor.app.ads.Ads.privacyOptionsRequired(ctx) }) {
+                        RowDivider()
+                        NavRow(Icons.Outlined.AdsClick, t("Ad privacy choices", "বিজ্ঞাপন গোপনীয়তা"), t("Change your ad consent", "বিজ্ঞাপনের সম্মতি বদলান")) {
+                            ctx.findActivity()?.let { com.garidoctor.app.ads.Ads.showPrivacyOptions(it) }
+                        }
+                    }
+                    RowDivider()
                     NavRow(Icons.Outlined.PhotoLibrary, t("Photo credits", "ছবির কৃতিত্ব"), t("Sample vehicle photos", "নমুনা গাড়ির ছবি")) { sheet = Sheet.CREDITS }
                 }
             }
@@ -207,6 +217,12 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
             region.volume.name, { sheet = null }) { vm.prefs.setVolume(com.garidoctor.core.region.VolumeUnit.valueOf(it)) }
         null -> Unit
     }
+}
+
+const val PRIVACY_URL = "https://suvrakar.github.io/car-doctor/privacy.html"
+const val DELETE_URL = "https://suvrakar.github.io/car-doctor/delete-data.html"
+private fun openUrl(ctx: android.content.Context, url: String) {
+    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 private enum class Sheet { LANGUAGE, PRO, THEME, STYLE, PERF, ACCENT, AI_INFO, PRIVACY, BACKUP, CREDITS, COUNTRY, CURRENCY, DISTANCE, VOLUME }
@@ -377,6 +393,9 @@ private fun BackupSheet(vm: MainViewModel, onDismiss: () -> Unit) {
     var confirmRestore by remember { mutableStateOf<(() -> Unit)?>(null) }
     var signingIn by remember { mutableStateOf(false) }
     var signedIn by remember { mutableStateOf(vm.cloudEmail()) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val deletedMsg = t("Account and cloud backup deleted", "অ্যাকাউন্ট ও ক্লাউড ব্যাকআপ মুছে ফেলা হয়েছে")
+    val reloginMsg = t("For your security, sign out, sign in again, then delete.", "নিরাপত্তার জন্য সাইন আউট করে আবার সাইন ইন করুন, তারপর মুছুন।")
     val okExport = t("Backup saved", "ব্যাকআপ সেভ হয়েছে")
     val okRestore = t("Restored vehicles: ", "ফেরত আনা গাড়ি: ")
     val failed = t("Failed: ", "ব্যর্থ: ")
@@ -443,10 +462,29 @@ private fun BackupSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                         confirmRestore = { launchOp { okRestore + vm.cloudRestore() } }
                     }
                     SheetRow(Icons.Outlined.Logout, t("Sign out", "সাইন আউট"), null, !busy) { vm.cloudSignOut(); signedIn = null }
+                    SheetRow(Icons.Outlined.DeleteForever, t("Delete account and cloud backup", "অ্যাকাউন্ট ও ক্লাউড ব্যাকআপ মুছুন"), t("Data on this phone stays", "এই ফোনের তথ্য থাকবে"), !busy) { confirmDelete = true }
                 }
             }
         }
     }
+    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false },
+        icon = { Icon(Icons.Outlined.DeleteForever, null) },
+        title = { Text(t("Delete your account?", "অ্যাকাউন্ট মুছবেন?")) },
+        text = { Text(t("This permanently deletes your cloud backup, your sign-in and your AI usage counts. Vehicles and logs on this phone are not touched.",
+            "এতে আপনার ক্লাউড ব্যাকআপ, সাইন-ইন ও AI ব্যবহারের হিসাব স্থায়ীভাবে মুছে যাবে। এই ফোনের গাড়ি ও লগ ঠিক থাকবে।")) },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmDelete = false
+                busy = true
+                scope.launch {
+                    msg = try { vm.cloudDeleteAccount(); signedIn = null; deletedMsg }
+                    catch (e: com.garidoctor.app.backup.CloudBackup.RecentLoginRequired) { reloginMsg }
+                    catch (e: Exception) { failed + (e.message ?: e.javaClass.simpleName) }
+                    busy = false
+                }
+            }) { Text(t("Delete", "মুছুন"), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("Cancel", "বাতিল")) } })
     confirmRestore?.let { action ->
         AlertDialog(onDismissRequest = { confirmRestore = null },
             icon = { Icon(Icons.Outlined.Restore, null) },

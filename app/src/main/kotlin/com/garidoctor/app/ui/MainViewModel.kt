@@ -142,6 +142,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun restoreBackup(text: String): Int = g.backup.restore(text)
     suspend fun cloudSignIn(email: String, password: String, create: Boolean) = g.cloud.signIn(email, password, create)
     fun cloudSignOut() = g.cloud.signOut()
+    suspend fun cloudDeleteAccount() = g.cloud.deleteAccount()
     suspend fun cloudUpload() = g.cloud.upload(g.backup.export(), today())
     suspend fun cloudRestore(): Int = g.cloud.download()?.let { g.backup.restore(it) } ?: error("No cloud backup yet")
 

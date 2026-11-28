@@ -39,7 +39,8 @@ service cloud.firestore {
           // one rewarded-ad bonus
           || (next().bonus == resource.data.bonus + 1 && next().count == resource.data.count && next().bonus <= 3)
         );
-      allow delete: if false;
+      // The owner may delete their counters (account deletion); they can't be reset any other way.
+      allow delete: if isOwner();
     }
   }
 }

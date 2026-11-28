@@ -59,6 +59,8 @@ class MainActivity : AppCompatActivity() {
         val startVehicle = if (intent.hasExtra(EXTRA_ROUTE)) -1L else intent.getLongExtra(EXTRA_VEHICLE, -1L)
         if (savedInstanceState == null) vm.handleLaunch(intent)
         val shortcut = intent.getStringExtra(EXTRA_SHORTCUT)
+        // Ads only for free users, and only after consent where the law requires it (EEA/UK).
+        if (!vm.pro.value) com.garidoctor.app.ads.Ads.gatherConsentThenInit(this)
         setContent {
             val lang by vm.lang.collectAsStateWithLifecycle()
             val region by vm.prefs.region.collectAsStateWithLifecycle()

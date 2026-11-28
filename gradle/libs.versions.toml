@@ -23,6 +23,7 @@ googleServices = "4.4.2"
 billing = "7.1.1"
 usbSerial = "3.8.1"
 playAds = "23.6.0"
+ump = "3.1.0"
 junit = "4.13.2"
 
 [libraries]
@@ -58,6 +59,7 @@ androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", vers
 mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "genaiPrompt" }
 billing = { module = "com.android.billingclient:billing-ktx", version.ref = "billing" }
 play-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playAds" }
+ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
