@@ -1,11 +1,11 @@
 {
  "id": "suv",
- "version": 2,
+ "version": 4,
  "name": {
   "en": "SUV / jeep",
   "bn": "এসইউভি / জিপ"
  },
- "defaultEnergy": "OCTANE",
+ "defaultEnergy": "PETROL",
  "parts": [
   {
    "id": "engine_oil",
@@ -369,8 +369,8 @@
      "bn": "খাঁজের ভেতরে ছোট উঁচু দাগ (ওয়্যার ইন্ডিকেটর) খুঁজুন।"
     },
     {
-     "en": "Insert a 1-taka coin edge into the groove and compare.",
-     "bn": "১ টাকার কয়েনের কিনারা খাঁজে ঢুকিয়ে তুলনা করুন।"
+     "en": "Check the depth with a tread-depth gauge, or a coin in the groove. Most countries require at least 1.6 mm.",
+     "bn": "ট্রেড-ডেপথ গেজ বা খাঁজে একটি কয়েন দিয়ে গভীরতা দেখুন। বেশিরভাগ দেশে কমপক্ষে ১.৬ মিমি লাগে।"
     }
    ],
    "references": [
@@ -883,6 +883,16 @@
    }
   },
   {
+   "id": "chevrolet_blazer",
+   "brand": "Chevrolet",
+   "model": "Blazer",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
    "id": "chevrolet_captiva",
    "brand": "Chevrolet",
    "model": "Captiva",
@@ -919,6 +929,36 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "chevrolet_traverse",
+   "brand": "Chevrolet",
+   "model": "Traverse",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
+   "id": "cupra_formentor",
+   "brand": "Cupra",
+   "model": "Formentor",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
+   "id": "dacia_duster",
+   "brand": "Dacia / Renault",
+   "model": "Duster",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
     }
    }
   },
@@ -1041,6 +1081,16 @@
    "overrides": {}
   },
   {
+   "id": "ford_puma",
+   "brand": "Ford",
+   "model": "Puma",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
    "id": "gac_aion_v",
    "brand": "GAC",
    "model": "Aion V",
@@ -1094,6 +1144,16 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "gmc_acadia",
+   "brand": "GMC",
+   "model": "Acadia",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
     }
    }
   },
@@ -1179,6 +1239,16 @@
    "brand": "Honda",
    "model": "HR-V",
    "overrides": {}
+  },
+  {
+   "id": "honda_passport",
+   "brand": "Honda",
+   "model": "Passport",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
   },
   {
    "id": "honda_pilot",
@@ -1391,6 +1461,16 @@
    }
   },
   {
+   "id": "jeep_renegade",
+   "brand": "Jeep",
+   "model": "Renegade",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
    "id": "jeep_wrangler",
    "brand": "Jeep",
    "model": "Wrangler",
@@ -1464,6 +1544,13 @@
      "intervalKm": 7500
     }
    }
+  },
+  {
+   "id": "kia_niro_ev",
+   "brand": "Kia",
+   "model": "Niro EV",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
   },
   {
    "id": "kia_seltos",
@@ -1881,6 +1968,16 @@
    "overrides": {}
   },
   {
+   "id": "nissan_rogue",
+   "brand": "Nissan",
+   "model": "Rogue",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
    "id": "nissan_terra",
    "brand": "Nissan",
    "model": "Terra",
@@ -1913,6 +2010,26 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "peugeot_2008",
+   "brand": "Peugeot",
+   "model": "2008",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
+   "id": "peugeot_3008",
+   "brand": "Peugeot",
+   "model": "3008",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
     }
    }
   },
@@ -1969,6 +2086,33 @@
    "id": "range_rover_evoque_sport",
    "brand": "Range Rover",
    "model": "Evoque / Sport",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "renault_captur",
+   "brand": "Renault",
+   "model": "Captur",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
+   "id": "rivian_r1s",
+   "brand": "Rivian",
+   "model": "R1S",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "subaru_ascent",
+   "brand": "Subaru",
+   "model": "Ascent",
    "overrides": {
     "engine_oil": {
      "intervalKm": 10000
@@ -2077,6 +2221,16 @@
    "overrides": {}
   },
   {
+   "id": "toyota_4runner",
+   "brand": "Toyota",
+   "model": "4Runner",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
    "id": "toyota_bz4x",
    "brand": "Toyota",
    "model": "bZ4X",
@@ -2128,6 +2282,16 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "toyota_highlander",
+   "brand": "Toyota",
+   "model": "Highlander",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
     }
    }
   },
@@ -2228,6 +2392,16 @@
    "overrides": {}
   },
   {
+   "id": "volkswagen_atlas",
+   "brand": "Volkswagen",
+   "model": "Atlas / Teramont",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
    "id": "volkswagen_id_4",
    "brand": "Volkswagen",
    "model": "ID.4",
@@ -2265,6 +2439,43 @@
    }
   },
   {
+   "id": "volvo_ex30",
+   "brand": "Volvo",
+   "model": "EX30",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "volvo_xc40",
+   "brand": "Volvo",
+   "model": "XC40",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
+   "id": "volvo_xc60",
+   "brand": "Volvo",
+   "model": "XC60",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
+   "id": "volvo_xc90",
+   "brand": "Volvo",
+   "model": "XC90",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
    "id": "xpeng_g6",
    "brand": "Xpeng",
    "model": "G6",
@@ -2277,6 +2488,26 @@
    "model": "X",
    "energyType": "ELECTRIC_LITHIUM",
    "overrides": {}
+  },
+  {
+   "id": "skoda_karoq",
+   "brand": "Škoda",
+   "model": "Karoq",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
+   "id": "skoda_kodiaq",
+   "brand": "Škoda",
+   "model": "Kodiaq",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
   }
  ]
 }

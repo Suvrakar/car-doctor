@@ -49,13 +49,6 @@
   "page": "https://commons.wikimedia.org/wiki/File:Honda_Dio_HET_2013.jpg"
  },
  {
-  "key": "truck",
-  "title": "Tata Truck India.jpg",
-  "artist": "Adrian Sulc",
-  "license": "CC BY-SA 3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Tata_Truck_India.jpg"
- },
- {
   "key": "cng_auto",
   "title": "Bajaj RE 4S CNG - Three-wheeler - New Delhi 2014-05-06 0889.JPG",
   "artist": "Biswarup Ganguly",
@@ -75,13 +68,6 @@
   "artist": "Wikisympathisant und Spurzem / Freisteller: Auge=mit",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Yadea_G5_2023-09-24_(bearb_Sp)_noBG.jpg"
- },
- {
-  "key": "bus",
-  "title": "Shah Fote Ali SKS Hino P11C, Bangladesh (26005200386).jpg",
-  "artist": "Shadman Samee from Dhaka, Bangladesh",
-  "license": "CC BY-SA 2.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Shah_Fote_Ali_SKS_Hino_P11C,_Bangladesh_(26005200386).jpg"
  },
  {
   "key": "bajaj_discover_125",
@@ -439,5 +425,19 @@
   "artist": "Adarsh Malik",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Yamaha_R15_Version_2.JPG"
+ },
+ {
+  "key": "bus",
+  "title": "511 Agglobus Mercedes-Benz Citaro C2 NGT Juillet 2021.jpg",
+  "artist": "Mr. Ibou",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:511_Agglobus_Mercedes-Benz_Citaro_C2_NGT_Juillet_2021.jpg"
+ },
+ {
+  "key": "truck",
+  "title": "2023-10-07-khv-volvo-fh16-4series-420-midrift.jpg",
+  "artist": "I13Robin",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2023-10-07-khv-volvo-fh16-4series-420-midrift.jpg"
  }
 ]

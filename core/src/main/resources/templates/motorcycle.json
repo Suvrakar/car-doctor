@@ -1,11 +1,11 @@
 {
  "id": "motorcycle",
- "version": 2,
+ "version": 4,
  "name": {
   "en": "Motorcycle",
   "bn": "মোটরসাইকেল"
  },
- "defaultEnergy": "OCTANE",
+ "defaultEnergy": "PETROL",
  "parts": [
   {
    "id": "engine_oil",
@@ -231,8 +231,8 @@
      "bn": "খাঁজের ভেতরে ছোট উঁচু দাগ (ওয়্যার ইন্ডিকেটর) খুঁজুন।"
     },
     {
-     "en": "Insert a 1-taka coin edge into the groove and compare.",
-     "bn": "১ টাকার কয়েনের কিনারা খাঁজে ঢুকিয়ে তুলনা করুন।"
+     "en": "Check the depth with a tread-depth gauge, or a coin in the groove. Most countries require at least 1.6 mm.",
+     "bn": "ট্রেড-ডেপথ গেজ বা খাঁজে একটি কয়েন দিয়ে গভীরতা দেখুন। বেশিরভাগ দেশে কমপক্ষে ১.৬ মিমি লাগে।"
     }
    ],
    "references": [
@@ -617,12 +617,62 @@
    }
   },
   {
+   "id": "bmw_g310r",
+   "brand": "BMW",
+   "model": "G 310 R / GS",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "bmw_r1250gs",
+   "brand": "BMW",
+   "model": "R 1250 GS / R 1300 GS",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
+   "id": "ducati_monster",
+   "brand": "Ducati",
+   "model": "Monster",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
    "id": "gpx_demon_gr165r",
    "brand": "GPX",
    "model": "Demon GR165R",
    "overrides": {
     "engine_oil": {
      "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "harley_davidson_sportster_s",
+   "brand": "Harley-Davidson",
+   "model": "Sportster S",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
+   "id": "harley_davidson_street_glide",
+   "brand": "Harley-Davidson",
+   "model": "Street Glide",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
     }
    }
   },
@@ -747,6 +797,26 @@
    }
   },
   {
+   "id": "honda_cbr500r",
+   "brand": "Honda",
+   "model": "CBR500R / CB500",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 12000
+    }
+   }
+  },
+  {
+   "id": "honda_africa_twin",
+   "brand": "Honda",
+   "model": "CRF1100L Africa Twin",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 12000
+    }
+   }
+  },
+  {
    "id": "honda_dream_neo",
    "brand": "Honda",
    "model": "Dream Neo",
@@ -763,6 +833,16 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "honda_rebel_500",
+   "brand": "Honda",
+   "model": "Rebel 500",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 12000
     }
    }
   },
@@ -787,12 +867,42 @@
    }
   },
   {
+   "id": "kawasaki_ninja_400",
+   "brand": "Kawasaki",
+   "model": "Ninja 400 / 500",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 12000
+    }
+   }
+  },
+  {
+   "id": "kawasaki_z900",
+   "brand": "Kawasaki",
+   "model": "Z900",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 12000
+    }
+   }
+  },
+  {
    "id": "keeway_rks_150",
    "brand": "Keeway",
    "model": "RKS 150",
    "overrides": {
     "engine_oil": {
      "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "ktm_390_adventure",
+   "brand": "KTM",
+   "model": "390 Adventure",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 7500
     }
    }
   },
@@ -873,6 +983,16 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 3000
+    }
+   }
+  },
+  {
+   "id": "royal_enfield_interceptor_650",
+   "brand": "Royal Enfield",
+   "model": "Interceptor 650",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
     }
    }
   },
@@ -973,6 +1093,16 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 2000
+    }
+   }
+  },
+  {
+   "id": "triumph_bonneville",
+   "brand": "Triumph",
+   "model": "Bonneville T120",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 16000
     }
    }
   },
@@ -1100,6 +1230,16 @@
    }
   },
   {
+   "id": "yamaha_mt_07",
+   "brand": "Yamaha",
+   "model": "MT-07",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
+  },
+  {
    "id": "yamaha_mt_15",
    "brand": "Yamaha",
    "model": "MT-15",
@@ -1139,6 +1279,16 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 1500
+    }
+   }
+  },
+  {
+   "id": "yamaha_r3",
+   "brand": "Yamaha",
+   "model": "YZF-R3",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
     }
    }
   }

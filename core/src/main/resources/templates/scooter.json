@@ -1,11 +1,11 @@
 {
  "id": "scooter",
- "version": 1,
+ "version": 3,
  "name": {
   "en": "Scooter",
   "bn": "স্কুটার"
  },
- "defaultEnergy": "OCTANE",
+ "defaultEnergy": "PETROL",
  "parts": [
   {
    "id": "engine_oil",
@@ -166,8 +166,8 @@
      "bn": "খাঁজের ভেতরে ছোট উঁচু দাগ (ওয়্যার ইন্ডিকেটর) খুঁজুন।"
     },
     {
-     "en": "Insert a 1-taka coin edge into the groove and compare.",
-     "bn": "১ টাকার কয়েনের কিনারা খাঁজে ঢুকিয়ে তুলনা করুন।"
+     "en": "Check the depth with a tread-depth gauge, or a coin in the groove. Most countries require at least 1.6 mm.",
+     "bn": "ট্রেড-ডেপথ গেজ বা খাঁজে একটি কয়েন দিয়ে গভীরতা দেখুন। বেশিরভাগ দেশে কমপক্ষে ১.৬ মিমি লাগে।"
     }
    ],
    "references": [
@@ -406,10 +406,50 @@
    "model": "Dio"
   },
   {
+   "id": "honda_forza_350",
+   "brand": "Honda",
+   "model": "Forza 350",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 12000
+    }
+   }
+  },
+  {
    "id": "honda_pcx_160",
    "brand": "Honda",
    "model": "PCX 160",
    "overrides": {}
+  },
+  {
+   "id": "honda_sh125",
+   "brand": "Honda",
+   "model": "SH125 / SH150",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
+   "id": "kymco_agility",
+   "brand": "Kymco",
+   "model": "Agility 125",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 4000
+    }
+   }
+  },
+  {
+   "id": "piaggio_liberty",
+   "brand": "Piaggio",
+   "model": "Liberty 125",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 5000
+    }
+   }
   },
   {
    "id": "suzuki_access_125",
@@ -438,6 +478,16 @@
    "brand": "TVS",
    "model": "Wego",
    "overrides": {}
+  },
+  {
+   "id": "vespa_primavera",
+   "brand": "Vespa",
+   "model": "Primavera / Sprint",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 10000
+    }
+   }
   },
   {
    "id": "vespa_sxl_150",
@@ -470,6 +520,16 @@
    "brand": "Yamaha",
    "model": "Fascino 125",
    "overrides": {}
+  },
+  {
+   "id": "yamaha_nmax",
+   "brand": "Yamaha",
+   "model": "NMAX 125 / 155",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 6000
+    }
+   }
   },
   {
    "id": "yamaha_ray_zr",

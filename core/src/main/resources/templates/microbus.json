@@ -1,6 +1,6 @@
 {
  "id": "microbus",
- "version": 2,
+ "version": 4,
  "name": {
   "en": "Microbus",
   "bn": "মাইক্রোবাস"
@@ -384,8 +384,8 @@
      "bn": "খাঁজের ভেতরে ছোট উঁচু দাগ (ওয়্যার ইন্ডিকেটর) খুঁজুন।"
     },
     {
-     "en": "Insert a 1-taka coin edge into the groove and compare.",
-     "bn": "১ টাকার কয়েনের কিনারা খাঁজে ঢুকিয়ে তুলনা করুন।"
+     "en": "Check the depth with a tread-depth gauge, or a coin in the groove. Most countries require at least 1.6 mm.",
+     "bn": "ট্রেড-ডেপথ গেজ বা খাঁজে একটি কয়েন দিয়ে গভীরতা দেখুন। বেশিরভাগ দেশে কমপক্ষে ১.৬ মিমি লাগে।"
     }
    ],
    "references": [
@@ -694,6 +694,26 @@
    }
   },
   {
+   "id": "chrysler_pacifica",
+   "brand": "Chrysler",
+   "model": "Pacifica",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
+   "id": "citroen_berlingo",
+   "brand": "Citroën / Peugeot",
+   "model": "Berlingo / Rifter",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
    "id": "daihatsu_hijet",
    "brand": "Daihatsu",
    "model": "Hijet",
@@ -724,12 +744,32 @@
    }
   },
   {
+   "id": "fiat_ducato",
+   "brand": "Fiat",
+   "model": "Ducato",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
+  },
+  {
    "id": "ford_transit",
    "brand": "Ford",
    "model": "Transit",
    "overrides": {
     "engine_oil": {
      "intervalKm": 7500
+    }
+   }
+  },
+  {
+   "id": "ford_transit_custom",
+   "brand": "Ford",
+   "model": "Transit Custom",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
     }
    }
   },
@@ -819,6 +859,16 @@
    }
   },
   {
+   "id": "kia_carnival_us",
+   "brand": "Kia",
+   "model": "Carnival (MPV)",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
    "id": "maxus_g10",
    "brand": "Maxus",
    "model": "G10",
@@ -893,6 +943,26 @@
    "brand": "Nissan",
    "model": "Serena",
    "overrides": {}
+  },
+  {
+   "id": "ram_promaster",
+   "brand": "Ram",
+   "model": "ProMaster",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
+   "id": "renault_trafic",
+   "brand": "Renault",
+   "model": "Trafic",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
   },
   {
    "id": "suzuki_apv",
@@ -1014,6 +1084,16 @@
    "brand": "Toyota",
    "model": "Voxy",
    "overrides": {}
+  },
+  {
+   "id": "volkswagen_crafter",
+   "brand": "Volkswagen",
+   "model": "Crafter",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 15000
+    }
+   }
   },
   {
    "id": "volkswagen_id_buzz",

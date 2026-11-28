@@ -1,6 +1,6 @@
 {
  "id": "pickup",
- "version": 2,
+ "version": 4,
  "name": {
   "en": "Pickup / light truck",
   "bn": "পিকআপ / ছোট ট্রাক"
@@ -311,8 +311,8 @@
      "bn": "খাঁজের ভেতরে ছোট উঁচু দাগ (ওয়্যার ইন্ডিকেটর) খুঁজুন।"
     },
     {
-     "en": "Insert a 1-taka coin edge into the groove and compare.",
-     "bn": "১ টাকার কয়েনের কিনারা খাঁজে ঢুকিয়ে তুলনা করুন।"
+     "en": "Check the depth with a tread-depth gauge, or a coin in the groove. Most countries require at least 1.6 mm.",
+     "bn": "ট্রেড-ডেপথ গেজ বা খাঁজে একটি কয়েন দিয়ে গভীরতা দেখুন। বেশিরভাগ দেশে কমপক্ষে ১.৬ মিমি লাগে।"
     }
    ],
    "references": [
@@ -644,6 +644,33 @@
    }
   },
   {
+   "id": "ford_f_150_lightning",
+   "brand": "Ford",
+   "model": "F-150 Lightning",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
+  },
+  {
+   "id": "ford_super_duty",
+   "brand": "Ford",
+   "model": "F-250 / F-350 Super Duty",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
+   "id": "ford_maverick",
+   "brand": "Ford",
+   "model": "Maverick",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
    "id": "ford_ranger",
    "brand": "Ford",
    "model": "Ranger",
@@ -676,6 +703,16 @@
    "overrides": {}
   },
   {
+   "id": "honda_ridgeline",
+   "brand": "Honda",
+   "model": "Ridgeline",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
    "id": "hyundai_porter",
    "brand": "Hyundai",
    "model": "Porter",
@@ -697,6 +734,16 @@
    "brand": "JAC",
    "model": "T6 / T8",
    "overrides": {}
+  },
+  {
+   "id": "jeep_gladiator",
+   "brand": "Jeep",
+   "model": "Gladiator",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
   },
   {
    "id": "kgm_ssangyong_musso",
@@ -760,6 +807,16 @@
    }
   },
   {
+   "id": "nissan_frontier",
+   "brand": "Nissan",
+   "model": "Frontier",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
    "id": "nissan_navara",
    "brand": "Nissan",
    "model": "Navara",
@@ -778,6 +835,23 @@
      "intervalKm": 7500
     }
    }
+  },
+  {
+   "id": "ram_2500",
+   "brand": "Ram",
+   "model": "2500 / 3500 Heavy Duty",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
+    }
+   }
+  },
+  {
+   "id": "rivian_r1t",
+   "brand": "Rivian",
+   "model": "R1T",
+   "energyType": "ELECTRIC_LITHIUM",
+   "overrides": {}
   },
   {
    "id": "suzuki_carry",
@@ -825,6 +899,16 @@
    "overrides": {
     "engine_oil": {
      "intervalKm": 5000
+    }
+   }
+  },
+  {
+   "id": "toyota_tacoma",
+   "brand": "Toyota",
+   "model": "Tacoma",
+   "overrides": {
+    "engine_oil": {
+     "intervalKm": 8000
     }
    }
   },
