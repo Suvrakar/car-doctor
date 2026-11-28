@@ -61,6 +61,7 @@ class MainActivity : AppCompatActivity() {
         val shortcut = intent.getStringExtra(EXTRA_SHORTCUT)
         setContent {
             val lang by vm.lang.collectAsStateWithLifecycle()
+            val region by vm.prefs.region.collectAsStateWithLifecycle()
             val style by vm.prefs.uiStyle.collectAsStateWithLifecycle()
             val accent by vm.prefs.accent.collectAsStateWithLifecycle()
             val perfMode by vm.prefs.perfMode.collectAsStateWithLifecycle()
@@ -69,7 +70,7 @@ class MainActivity : AppCompatActivity() {
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
             val ctx = LocalContext.current
             val perf = remember(perfMode, resumes) { DevicePerf.policy(ctx, perfMode) }
-            CompositionLocalProvider(LocalLang provides lang, LocalPerf provides perf) {
+            CompositionLocalProvider(LocalLang provides lang, LocalRegion provides region, LocalPerf provides perf) {
                 // Light/dark comes from AppCompat's night mode (set from Settings), so isSystemInDarkTheme() is right.
                 GariTheme(style = if (style == "SOFT") UiStyle.SOFT else UiStyle.MATERIAL, accent = Accent.of(accent)) {
                     val chosen by vm.prefs.langChosen.collectAsStateWithLifecycle()

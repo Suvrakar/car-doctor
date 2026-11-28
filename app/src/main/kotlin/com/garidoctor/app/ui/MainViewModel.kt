@@ -58,7 +58,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * Everything the screens show. Database reads, joins and every vehicle's checkup run on a
      * background dispatcher (flowOn), so the main thread only draws.
      */
-    val state: StateFlow<UiState> = combine(repo.snapshot, g.registry, g.registryReady) { s, reg, ready ->
+    // The region is part of the key so health sentences ("250 mi overdue") follow a unit change at once.
+    val state: StateFlow<UiState> = combine(repo.snapshot, g.registry, g.registryReady, prefs.region) { s, reg, ready, region ->
+        com.garidoctor.core.region.DisplayUnits.distance = region.distance
         val day = today()
         val ups = s.records.mapNotNull { (id, r) -> reg.template(r.vehicle.templateId)?.let { id to com.garidoctor.core.VehicleDoctor.checkup(it, r, day) } }.toMap()
         UiState(s, ups, reg, ready)

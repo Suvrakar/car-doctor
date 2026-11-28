@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("garidoctor", Context.MODE_PRIVATE)
 
-    private val _lang = MutableStateFlow(Lang.of(sp.getString("lang", null)) ?: Lang.BN)
+    // First run follows the phone's language (Bangla on a Bangla phone, English otherwise when unsupported).
+    private val _lang = MutableStateFlow(Lang.of(sp.getString("lang", null)) ?: Lang.of(java.util.Locale.getDefault().language) ?: Lang.EN)
     val lang: StateFlow<Lang> = _lang
     fun setLang(l: Lang) { sp.edit().putString("lang", l.code).putBoolean("lang_chosen", true).apply(); _lang.value = l; _langChosen.value = true }
 
@@ -20,6 +21,31 @@ class Prefs(context: Context) {
     private val _pro = MutableStateFlow(sp.getBoolean("pro", false))
     val pro: StateFlow<Boolean> = _pro
     fun setPro(v: Boolean, code: String? = null) { sp.edit().putBoolean("pro", v).putString("pro_code", code).apply(); _pro.value = v }
+
+    // ── Region & units ──
+    private val appContext = context.applicationContext
+    /** The SIM's country, else the network's, else the phone's locale; "US" if all are unknown. */
+    fun detectedCountry(): String = runCatching {
+        appContext.getSystemService(android.telephony.TelephonyManager::class.java)?.let { it.simCountryIso.ifBlank { it.networkCountryIso } }
+    }.getOrNull()?.takeIf { it.length == 2 }?.uppercase() ?: java.util.Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"
+
+    private fun readRegion(): com.garidoctor.core.region.Region {
+        val base = com.garidoctor.core.region.Region.forCountry(sp.getString("region_country", null) ?: detectedCountry()) { cc ->
+            runCatching { java.util.Currency.getInstance(java.util.Locale("", cc)).currencyCode }.getOrNull()
+        }
+        return base.copy(
+            currency = sp.getString("region_currency", null) ?: base.currency,
+            distance = sp.getString("region_distance", null)?.let { runCatching { com.garidoctor.core.region.DistanceUnit.valueOf(it) }.getOrNull() } ?: base.distance,
+            volume = sp.getString("region_volume", null)?.let { runCatching { com.garidoctor.core.region.VolumeUnit.valueOf(it) }.getOrNull() } ?: base.volume,
+        )
+    }
+    private val _region = MutableStateFlow(readRegion())
+    val region: StateFlow<com.garidoctor.core.region.Region> = _region
+    /** Picking a country resets currency and units to that country's defaults. */
+    fun setCountry(cc: String) { sp.edit().putString("region_country", cc).remove("region_currency").remove("region_distance").remove("region_volume").apply(); _region.value = readRegion() }
+    fun setCurrency(code: String) { sp.edit().putString("region_currency", code).apply(); _region.value = readRegion() }
+    fun setDistance(u: com.garidoctor.core.region.DistanceUnit) { sp.edit().putString("region_distance", u.name).apply(); _region.value = readRegion() }
+    fun setVolume(u: com.garidoctor.core.region.VolumeUnit) { sp.edit().putString("region_volume", u.name).apply(); _region.value = readRegion() }
 
     init {
         // Removed features: don't keep personal data (SOS phone numbers) they left behind.

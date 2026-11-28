@@ -48,7 +48,7 @@ private fun HealthArea.color(): Color = when (this) {
 }
 
 @Composable
-fun taka(v: Int) = "৳" + n(v)
+fun taka(v: Int) = money(v)
 
 /**
  * Health as a 100-point bar: the score in its band colour, then the lost points coloured by area,
@@ -110,9 +110,9 @@ fun VehicleStats(c: Checkup, entries: List<HistoryEntry>, unit: EfficiencyUnit, 
                 value = next?.partName?.tr() ?: "—",
                 caption = next?.let { s ->
                     when {
-                        s.overdue && s.kmLeft != null && s.kmLeft!! < 0 -> t("${n(-s.kmLeft!!)} km overdue", "${n(-s.kmLeft!!)} কিমি পেরিয়েছে")
+                        s.overdue && s.kmLeft != null && s.kmLeft!! < 0 -> dist(-s.kmLeft!!) + t(" overdue", " পেরিয়েছে")
                         s.overdue && s.daysLeft != null && s.daysLeft!! < 0 -> t("${n(-s.daysLeft!!)} days overdue", "${n(-s.daysLeft!!)} দিন পেরিয়েছে")
-                        s.kmLeft != null -> t("in ${n(s.kmLeft!!)} km", "${n(s.kmLeft!!)} কিমি পরে")
+                        s.kmLeft != null -> t("in ", "") + dist(s.kmLeft!!) + t("", " পরে")
                         s.daysLeft != null -> t("in ${n(s.daysLeft!!)} days", "${n(s.daysLeft!!)} দিন পরে")
                         else -> null
                     }
@@ -130,7 +130,7 @@ fun VehicleStats(c: Checkup, entries: List<HistoryEntry>, unit: EfficiencyUnit, 
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             val trend = c.fuel.trend
             StatTile(Icons.Outlined.LocalGasStation, t("Fuel economy", "জ্বালানি সাশ্রয়"), Modifier.weight(1f),
-                value = c.fuel.average?.let { "%.1f".format(it) + " " + unit.label.tr() } ?: "—",
+                value = c.fuel.average?.let { LocalRegion.current.economy(it, unit).let { (v, u) -> "%.1f".format(v) + " " + u } } ?: "—",
                 caption = when {
                     c.fuel.average == null -> t("Log 2 full fill-ups", "২ বার ফুল ট্যাংক লগ করুন")
                     trend == null -> t("Your average", "আপনার গড়")
@@ -139,8 +139,8 @@ fun VehicleStats(c: Checkup, entries: List<HistoryEntry>, unit: EfficiencyUnit, 
                     else -> t("Steady", "স্থির")
                 }, captionTone = trend?.let { if (it.dropPercent >= 15) Tone.BAD else if (it.dropPercent >= 5) Tone.WARN else if (it.dropPercent <= -5) Tone.GOOD else null })
             StatTile(Icons.Outlined.Route, t("Running cost", "চলার খরচ"), Modifier.weight(1f),
-                value = c.fuel.costPerKmBdt?.let { "৳" + "%.1f".format(it) + t("/km", "/কিমি") } ?: "—",
-                caption = c.fuel.avgKmPerDay?.let { t("~${n(it.toInt())} km a day", "দিনে ~${n(it.toInt())} কিমি") } ?: t("From your fuel log", "জ্বালানি লগ থেকে"))
+                value = c.fuel.costPerKmBdt?.let { money(LocalRegion.current.perDistance(it), 1) + "/" + distUnit() } ?: "—",
+                caption = c.fuel.avgKmPerDay?.let { t("~", "দিনে ~") + dist(it) + t(" a day", "") } ?: t("From your fuel log", "জ্বালানি লগ থেকে"))
         }
     }
 }

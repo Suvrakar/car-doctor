@@ -228,7 +228,8 @@ fun ReceiptScanFlow(vm: MainViewModel, vehicle: VehicleEntity, tpl: VehicleTempl
     val items = r.serviceItems
     val checked = remember(r) { mutableStateListOf<Boolean>().apply { repeat(items.size) { add(true) } } }
     var day by remember(r) { mutableLongStateOf(r.epochDay ?: today()) }
-    var km by remember(r) { mutableStateOf((r.odometerKm ?: vehicle.odometerKm).toString()) }
+    val region = LocalRegion.current
+    var km by remember(r) { mutableStateOf((r.odometerKm?.toLong() ?: kotlin.math.round(region.km(vehicle.odometerKm)).toLong()).toString()) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(onDismissRequest = onClose, title = { Text(t("Check the bill", "বিল দেখে নিন")) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -241,12 +242,12 @@ fun ReceiptScanFlow(vm: MainViewModel, vehicle: VehicleEntity, tpl: VehicleTempl
                         Text(tpl.part(item.partId!!)?.name?.tr() ?: item.label, style = MaterialTheme.typography.bodyLarge)
                         Text(item.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
-                    item.amountBdt?.let { a -> Text("৳${n(a)}", style = MaterialTheme.typography.labelLarge) }
+                    item.amountBdt?.let { a -> Text(money(a), style = MaterialTheme.typography.labelLarge) }
                 }
             }
-            r.totalBdt?.let { Text(t("Total: ৳$it", "মোট: ৳${n(it)}"), style = MaterialTheme.typography.titleSmall) }
+            r.totalBdt?.let { Text(t("Total: ", "মোট: ") + money(it), style = MaterialTheme.typography.titleSmall) }
             DateButton(day, { day = it }, t("Date", "তারিখ"))
-            NumberField(km, { km = it }, t("Odometer (km)", "ওডোমিটার (কিমি)"))
+            NumberField(km, { km = it }, t("Odometer (${distUnit()})", "ওডোমিটার (${distUnit()})"))
             if (r.source == "device") {
                 val p = photo
                 if (p != null) CloudAiButton(vm, t("Read with AI", "AI দিয়ে পড়ুন"), onError = { error = it }) {
@@ -257,12 +258,12 @@ fun ReceiptScanFlow(vm: MainViewModel, vehicle: VehicleEntity, tpl: VehicleTempl
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
     }, confirmButton = {
-        Button(enabled = items.indices.any { checked.getOrElse(it) { false } } && km.toIntOrNull() != null, onClick = {
+        Button(enabled = items.indices.any { checked.getOrElse(it) { false } } && km.toDoubleOrNull() != null, onClick = {
             val chosen = items.filterIndexed { i, _ -> checked[i] }
             // If the bill has only a total, put it on the single logged item.
             val soleTotal = if (chosen.size == 1 && chosen[0].amountBdt == null) r.totalBdt else null
             chosen.forEach { item ->
-                vm.addService(ServiceEntity(vehicleId = vehicle.id, partId = item.partId!!, odometerKm = km.toInt(), epochDay = day,
+                vm.addService(ServiceEntity(vehicleId = vehicle.id, partId = item.partId!!, odometerKm = region.toKm(km.toDouble()), epochDay = day,
                     costBdt = item.amountBdt ?: soleTotal, note = r.garage ?: item.label, receiptPath = photo?.second))
             }
             onClose()

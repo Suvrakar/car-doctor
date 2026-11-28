@@ -79,8 +79,8 @@ fun HistoryScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, nav: (String)
                 AppSurface(Modifier.fillMaxWidth(), radius = 28.dp) {
                     Column(Modifier.fillMaxWidth().padding(Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                         Text(t("Total spent", "মোট খরচ"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("৳" + n(spend.totalBdt), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Medium)
-                        Text(t("Last 12 months", "গত ১২ মাস") + ": ৳" + n(spend.last12MonthsBdt) + " · " + t("${spend.bills} bills", "${n(spend.bills)}টি বিল"),
+                        Text(money(spend.totalBdt), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Medium)
+                        Text(t("Last 12 months", "গত ১২ মাস") + ": " + money(spend.last12MonthsBdt) + " · " + t("${spend.bills} bills", "${n(spend.bills)}টি বিল"),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(Modifier.fillMaxWidth().padding(top = Spacing.s), horizontalArrangement = Arrangement.SpaceBetween) {
                             SpendCell(t("Service", "সার্ভিস"), spend.serviceBdt)
@@ -107,19 +107,19 @@ fun HistoryScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, nav: (String)
             months.forEach { m ->
                 item(key = "h${m.year}-${m.month}") {
                     val name = LocalDate.of(m.year, m.month, 1).month.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
-                    SectionHeader("$name ${m.year}") { if (m.spentBdt > 0) Text("৳" + n(m.spentBdt), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = Spacing.s)) }
+                    SectionHeader("$name ${m.year}") { if (m.spentBdt > 0) Text(money(m.spentBdt), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = Spacing.s)) }
                 }
                 item(key = "m${m.year}-${m.month}") {
                     GroupCard {
                         m.entries.forEachIndexed { i, e ->
                             if (i > 0) RowDivider()
                             val day = LocalDate.ofEpochDay(e.epochDay).format(DateTimeFormatter.ofPattern("d MMM", locale))
-                            val sub = listOfNotNull(day, e.odometerKm?.let { n(it) + " " + t("km", "কিমি") }, e.detail).joinToString(" · ")
+                            val sub = listOfNotNull(day, e.odometerKm?.let { dist(it) }, e.detail).joinToString(" · ")
                             ActionRow(kindIcon(e.kind), e.title, sub, kindTone(e),
                                 trailing = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         if (e.receiptPath != null) Icon(Icons.Default.Receipt, t("Receipt", "রসিদ"), Modifier.size(18.dp).padding(end = 4.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        e.amountBdt?.let { Text("৳" + n(it), style = MaterialTheme.typography.labelLarge) }
+                                        e.amountBdt?.let { Text(money(it), style = MaterialTheme.typography.labelLarge) }
                                     }
                                 }, onClick = { open = e })
                         }
@@ -132,8 +132,8 @@ fun HistoryScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, nav: (String)
         AlertDialog(onDismissRequest = { open = null }, icon = { Icon(kindIcon(e.kind), null) }, title = { Text(e.title) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(LocalDate.ofEpochDay(e.epochDay).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)))
-                e.odometerKm?.let { Text(t("Odometer", "ওডোমিটার") + ": " + n(it) + " " + t("km", "কিমি")) }
-                e.amountBdt?.let { Text(t("Cost", "খরচ") + ": ৳" + n(it), fontWeight = FontWeight.Medium) }
+                e.odometerKm?.let { Text(t("Odometer", "ওডোমিটার") + ": " + dist(it)) }
+                e.amountBdt?.let { Text(t("Cost", "খরচ") + ": " + money(it), fontWeight = FontWeight.Medium) }
                 if (e.kind == HistoryKind.LIVE_CHECK) st.snapshot.obdSessions.firstOrNull { it.id == e.refId }?.let { LiveCheckDetails(it.summaryJson) }
                 else e.detail?.let { Text(it) }
                 e.receiptPath?.let { path ->
@@ -165,7 +165,7 @@ fun HistoryScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, nav: (String)
 private fun RowScope.SpendCell(label: String, bdt: Int) {
     Column(Modifier.weight(1f)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("৳" + n(bdt), style = MaterialTheme.typography.titleMedium)
+        Text(money(bdt), style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -229,7 +229,7 @@ fun AddExpenseDialog(vm: MainViewModel, vehicleId: Long, onClose: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 ExpenseCategory.entries.forEach { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c.label.tr()) }) }
             }
-            NumberField(amount, { amount = it.filter(Char::isDigit) }, t("Amount (৳)", "টাকার পরিমাণ (৳)"))
+            NumberField(amount, { amount = it.filter(Char::isDigit) }, t("Amount (${currencySymbol()})", "পরিমাণ (${currencySymbol()})"))
             DateButton(day, { day = it }, t("Date", "তারিখ"))
             OutlinedTextField(note, { note = it }, label = { Text(t("Note (optional)", "নোট (ঐচ্ছিক)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedButton(onClick = {

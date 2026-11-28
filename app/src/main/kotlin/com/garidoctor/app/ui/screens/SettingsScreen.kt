@@ -62,6 +62,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
     val push by vm.prefs.pushEnabled.collectAsStateWithLifecycle()
     val aiConsent by vm.aiConsent.collectAsStateWithLifecycle()
     val quota by vm.ai.quota.collectAsStateWithLifecycle()
+    val region by vm.prefs.region.collectAsStateWithLifecycle()
     LaunchedEffect(aiConsent) { if (aiConsent) vm.ai.refreshQuota() }
     val lowEnd = remember { DevicePerf.isLowEnd(ctx) }
 
@@ -106,6 +107,25 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
                         else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
                         runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
+                }
+            }
+
+            item { GroupTitle(t("Region & units", "অঞ্চল ও একক")) }
+            item {
+                val countryName = java.util.Locale("", region.country).getDisplayCountry(java.util.Locale(if (lang.code == "bn") "bn" else lang.code))
+                val cur = runCatching { java.util.Currency.getInstance(region.currency) }.getOrNull()
+                SettingsGroup {
+                    NavRow(Icons.Outlined.Public, t("Country", "দেশ"), countryName) { sheet = Sheet.COUNTRY }
+                    RowDivider()
+                    NavRow(Icons.Outlined.Payments, t("Currency", "মুদ্রা"), cur?.let { "${it.getDisplayName(java.util.Locale.ENGLISH)} (${currencySymbol()})" } ?: region.currency) { sheet = Sheet.CURRENCY }
+                    RowDivider()
+                    NavRow(Icons.Outlined.Straighten, t("Distance", "দূরত্ব"), if (region.distance == com.garidoctor.core.region.DistanceUnit.MI) t("Miles", "মাইল") else t("Kilometres", "কিলোমিটার")) { sheet = Sheet.DISTANCE }
+                    RowDivider()
+                    NavRow(Icons.Outlined.LocalGasStation, t("Fuel volume", "জ্বালানির একক"), when (region.volume) {
+                        com.garidoctor.core.region.VolumeUnit.LITRE -> t("Litres", "লিটার")
+                        com.garidoctor.core.region.VolumeUnit.US_GALLON -> t("US gallons", "ইউএস গ্যালন")
+                        com.garidoctor.core.region.VolumeUnit.UK_GALLON -> t("UK gallons", "ইউকে গ্যালন")
+                    }) { sheet = Sheet.VOLUME }
                 }
             }
 
@@ -178,11 +198,18 @@ fun SettingsScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composa
                 "আপনার গাড়ি, লগ, ছবি ও সেভ করা মেকানিক এই ফোনেই থাকে। ক্লাউড ব্যাকআপ বা ক্লাউড AI চালু না করলে কিছুই আপলোড হয় না।\n\nকাছাকাছি স্থান খুঁজলে শুধু আপনার আনুমানিক লোকেশন (প্রায় ১০০ মিটার পর্যন্ত) ফ্রি OpenStreetMap সার্চ সার্ভিসে পাঠানো হয়।\n\nরোগনির্ণয় ও ফল্ট কোডের ব্যাখ্যা শুধু সম্ভাব্য কারণ। সবসময় মেকানিক দিয়ে নিশ্চিত হোন।")) { sheet = null }
         Sheet.BACKUP -> BackupSheet(vm) { sheet = null }
         Sheet.CREDITS -> CreditsDialog { sheet = null }
+        Sheet.COUNTRY -> CountrySheet(region.country, vm.prefs.detectedCountry(), lang, { sheet = null }) { vm.prefs.setCountry(it) }
+        Sheet.CURRENCY -> CurrencySheet(region.currency, { sheet = null }) { vm.prefs.setCurrency(it) }
+        Sheet.DISTANCE -> ChoiceDialog(t("Distance", "দূরত্ব"), listOf(Choice("KM", t("Kilometres (km)", "কিলোমিটার (কিমি)")), Choice("MI", t("Miles (mi)", "মাইল"))),
+            region.distance.name, { sheet = null }) { vm.prefs.setDistance(com.garidoctor.core.region.DistanceUnit.valueOf(it)) }
+        Sheet.VOLUME -> ChoiceDialog(t("Fuel volume", "জ্বালানির একক"), listOf(Choice("LITRE", t("Litres (L)", "লিটার")),
+            Choice("US_GALLON", t("US gallons", "ইউএস গ্যালন"), t("Economy in mpg (US)", "mpg (US)")), Choice("UK_GALLON", t("UK gallons", "ইউকে গ্যালন"), t("Economy in mpg (UK)", "mpg (UK)"))),
+            region.volume.name, { sheet = null }) { vm.prefs.setVolume(com.garidoctor.core.region.VolumeUnit.valueOf(it)) }
         null -> Unit
     }
 }
 
-private enum class Sheet { LANGUAGE, PRO, THEME, STYLE, PERF, ACCENT, AI_INFO, PRIVACY, BACKUP, CREDITS }
+private enum class Sheet { LANGUAGE, PRO, THEME, STYLE, PERF, ACCENT, AI_INFO, PRIVACY, BACKUP, CREDITS, COUNTRY, CURRENCY, DISTANCE, VOLUME }
 
 private data class Choice(val key: String, val label: String, val detail: String? = null)
 private fun List<Choice>.label(key: String) = firstOrNull { it.key == key }?.label ?: first().label
@@ -470,3 +497,48 @@ private fun CreditsDialog(onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close", "বন্ধ")) } },
     )
 }
+
+/** Searchable list of every country; the detected one is offered first. Picking one resets currency and units. */
+@Composable
+private fun CountrySheet(current: String, detected: String, lang: com.garidoctor.core.model.Lang, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val display = java.util.Locale(if (lang.code == "bn") "bn" else lang.code)
+    val all = remember(display) { java.util.Locale.getISOCountries().map { it to java.util.Locale("", it).getDisplayCountry(display) }.sortedBy { it.second } }
+    SearchListSheet(t("Country", "দেশ"), all, current, pinned = detected, onDismiss = onDismiss, onPick = onPick)
+}
+
+@Composable
+private fun CurrencySheet(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val all = remember { java.util.Currency.getAvailableCurrencies().map { it.currencyCode to "${it.getDisplayName(java.util.Locale.ENGLISH)} · ${it.currencyCode} ${it.getSymbol(java.util.Locale.ENGLISH).takeIf { s -> s != it.currencyCode } ?: ""}".trim() }.sortedBy { it.second } }
+    SearchListSheet(t("Currency", "মুদ্রা"), all, current, pinned = null, onDismiss = onDismiss, onPick = onPick)
+}
+
+@Composable
+private fun SearchListSheet(title: String, items: List<Pair<String, String>>, current: String, pinned: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    var q by remember { mutableStateOf("") }
+    val shown = remember(q, items) { items.filter { q.isBlank() || it.second.contains(q, true) || it.first.equals(q, true) } }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = Spacing.gutter))
+            OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text(t("Search", "খুঁজুন")) },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter, vertical = Spacing.s))
+            LazyColumn {
+                val top = pinned?.let { p -> items.firstOrNull { it.first == p } }?.takeIf { q.isBlank() }
+                if (top != null) item { PickRow(top.second, t("Detected", "শনাক্ত"), top.first == current) { onPick(top.first); onDismiss() } }
+                items(shown.size, key = { shown[it].first }) { i ->
+                    val (code, name) = shown[i]
+                    PickRow(name, null, code == current) { onPick(code); onDismiss() }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickRow(name: String, tag: String?, selected: Boolean, onClick: () -> Unit) = ListItem(
+    headlineContent = { Text(name) },
+    supportingContent = tag?.let { { Text(it) } },
+    trailingContent = if (selected) { { Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary) } } else null,
+    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    modifier = Modifier.clickable(onClick = onClick),
+)

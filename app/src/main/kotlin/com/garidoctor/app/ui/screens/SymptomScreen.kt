@@ -151,9 +151,9 @@ private fun ColumnScope.ResultPage(d: Diagnosis, saved: Boolean, canSave: Boolea
             }
         }
     }
-    if (d.costMaxBdt > 0) {
+    if (d.costMaxBdt > 0 && LocalRegion.current.currency == "BDT") {
         SectionHeader(t("Approximate repair cost", "আনুমানিক মেরামত খরচ"))
-        Text("৳${n(d.costMinBdt)} – ৳${n(d.costMaxBdt)}", style = MaterialTheme.typography.headlineSmall)
+        Text(money(d.costMinBdt) + " – " + money(d.costMaxBdt), style = MaterialTheme.typography.headlineSmall)
     }
     Text(SymptomSession.DISCLAIMER.tr(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (canSave) Button(enabled = !saved, onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

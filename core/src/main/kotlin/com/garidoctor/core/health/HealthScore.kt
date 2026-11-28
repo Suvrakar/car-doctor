@@ -1,5 +1,6 @@
 package com.garidoctor.core.health
 
+import com.garidoctor.core.region.DisplayUnits
 import com.garidoctor.core.docs.DocumentExpiry
 import com.garidoctor.core.docs.ExpiryState
 import com.garidoctor.core.fuel.EfficiencyTrend
@@ -181,7 +182,7 @@ object HealthScoreEngine {
                 val pts = (w * (0.4 + 0.6 * past)).roundToInt().coerceAtLeast(1)
                 val reason = if (s.drivenBy == "km" && s.kmRemaining != null) {
                     val over = -s.kmRemaining
-                    L10n("${name.en} is ${fmt(over)} km overdue", "${name.bn} ${Bn.digits(fmt(over))} কিমি পেরিয়ে গেছে")
+                    L10n("${name.en} is ${fmt(DisplayUnits.dist(over))} ${DisplayUnits.en} overdue", "${name.bn} ${Bn.digits(fmt(DisplayUnits.dist(over)))} ${DisplayUnits.bn} পেরিয়ে গেছে")
                 } else {
                     val over = -(s.daysRemaining ?: 0)
                     L10n("${name.en} is $over days overdue", "${name.bn} ${Bn.digits(over)} দিন পেরিয়ে গেছে")
@@ -193,7 +194,7 @@ object HealthScoreEngine {
                 val pts = (w * 0.2 * frac).roundToInt()
                 if (pts == 0) null else {
                     val reason = if (s.drivenBy == "km" && s.kmRemaining != null)
-                        L10n("${name.en} due in ${fmt(s.kmRemaining)} km", "${name.bn} ${Bn.digits(fmt(s.kmRemaining))} কিমির মধ্যে করতে হবে")
+                        L10n("${name.en} due in ${fmt(DisplayUnits.dist(s.kmRemaining))} ${DisplayUnits.en}", "${name.bn} ${Bn.digits(fmt(DisplayUnits.dist(s.kmRemaining)))} ${DisplayUnits.bn}ের মধ্যে করতে হবে")
                     else L10n("${name.en} due in ${s.daysRemaining} days", "${name.bn} ${Bn.digits(s.daysRemaining ?: 0)} দিনের মধ্যে করতে হবে")
                     Deduction(DeductionKind.SERVICE_DUE_SOON, pts, reason, s.part.id)
                 }

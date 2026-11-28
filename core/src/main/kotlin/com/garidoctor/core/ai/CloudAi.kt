@@ -20,7 +20,7 @@ import java.time.LocalDate
  */
 object AiPrompts {
     val paper = """
-        You read Bangladeshi vehicle papers (Bangla or English). Look at the photo and reply with ONLY this JSON:
+        You read vehicle papers from any country, in any language (registration, insurance, road tax, inspection, licence, permits). Look at the photo and reply with ONLY this JSON:
         {"type": one of ${DocumentType.entries.joinToString(",", "[", "]") { "\"${it.name}\"" }} or null,
          "number": the certificate/policy/licence/registration number as printed, or null,
          "expiry": the date this paper stops being valid as "YYYY-MM-DD", or null}
@@ -28,15 +28,15 @@ object AiPrompts {
     """.trimIndent()
 
     fun receipt(partIds: Collection<String>) = """
-        You read garage bills and parts receipts from Bangladesh (Bangla, English or mixed, often handwritten).
+        You read garage bills and parts receipts from any country, in any language (often handwritten). Amounts are in the local currency; return plain numbers without currency symbols.
         Reply with ONLY this JSON:
-        {"items":[{"label": text as written, "partId": one of ${partIds.joinToString(",", "[", "]") { "\"$it\"" }} or null, "amount": taka as integer or null}],
-         "total": taka integer or null, "date": "YYYY-MM-DD" or null, "odometerKm": integer or null, "garage": shop name or null}
+        {"items":[{"label": text as written, "partId": one of ${partIds.joinToString(",", "[", "]") { "\"$it\"" }} or null, "amount": amount as integer in the bill's currency or null}],
+         "total": integer in the bill's currency or null, "date": "YYYY-MM-DD" or null, "odometerKm": the odometer reading as written (km or miles), integer or null, "garage": shop name or null}
         Map each line to the closest partId only when it clearly matches. Do not invent lines.
     """.trimIndent()
 
     fun voice(partIds: Collection<String>, transcript: String) = """
-        A vehicle owner in Bangladesh said (Bangla or English): "$transcript"
+        A vehicle owner said (any language): "$transcript"
         Reply with ONLY one JSON object, one of:
         {"kind":"service","partIds":[subset of ${partIds.joinToString(",", "[", "]") { "\"$it\"" }}],"cost":int|null,"km":int|null}
         {"kind":"fuel","amount":number|null,"cost":int|null,"km":int|null,"cng":true|false}

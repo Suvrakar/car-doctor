@@ -104,7 +104,7 @@ fun VehicleScreen(vm: MainViewModel, id: Long, onBack: () -> Unit, startAction: 
                         Text("${tpl.name.tr()}${v.modelLabel(tpl)?.let { " · $it" } ?: ""}${v.registrationNo?.let { " · $it" } ?: ""}",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         Gap(Spacing.s)
-                        AssistChip(onClick = { nav("odometer/$id") }, label = { Text("${n(v.odometerKm)} ${t("km · update", "কিমি · আপডেট")}") },
+                        AssistChip(onClick = { nav("odometer/$id") }, label = { Text(dist(v.odometerKm) + t(" · update", " · আপডেট")) },
                             leadingIcon = { Icon(Icons.Outlined.Speed, null, Modifier.size(AssistChipDefaults.IconSize)) })
                     }
                 }
@@ -247,14 +247,14 @@ private fun PartsGroup(parts: List<PartStatus>, sponsor: (String) -> Pair<String
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = Spacing.l), color = MaterialTheme.colorScheme.outlineVariant)
             val tone = when (s.state) { DueState.OVERDUE -> Tone.BAD; DueState.DUE_SOON -> Tone.WARN; DueState.OK -> Tone.GOOD }
             val remaining = buildList {
-                s.kmRemaining?.let { add(if (it >= 0) t("${"%,d".format(it)} km left", "${n(it)} কিমি বাকি") else t("${"%,d".format(-it)} km over", "${n(-it)} কিমি পেরিয়েছে")) }
+                s.kmRemaining?.let { add(if (it >= 0) dist(it) + t(" left", " বাকি") else dist(-it) + t(" over", " পেরিয়েছে")) }
                 s.daysRemaining?.let { add(if (it >= 0) t("$it days left", "${n(it)} দিন বাকি") else t("${-it} days over", "${n(-it)} দিন পেরিয়েছে")) }
             }.joinToString(" · ")
             Column(Modifier.fillMaxWidth().clickableItem(onClick).padding(horizontal = Spacing.l, vertical = Spacing.m), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(s.part.name.tr(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (s.state != DueState.OK && s.part.costMinBdt != null)
-                        Text("৳${n(s.part.costMinBdt!!)}–${n(s.part.costMaxBdt ?: 0)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (s.state != DueState.OK && s.part.costMinBdt != null && LocalRegion.current.currency == "BDT")
+                        Text(money(s.part.costMinBdt!!) + "–" + n(s.part.costMaxBdt ?: 0), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 UsageBar(s.ratio.toFloat(), tone)
                 Text(remaining, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -271,17 +271,18 @@ private fun t2(lang: com.garidoctor.core.model.Lang, en: String, bn: String) = l
 @Composable
 private fun EditVehicleDialog(vm: MainViewModel, v: com.garidoctor.app.data.VehicleEntity, onDismiss: () -> Unit) {
     var nickname by remember { mutableStateOf(v.nickname) }
-    var range by remember { mutableStateOf(v.ratedRangeKm?.toInt()?.toString() ?: "") }
+    val region = LocalRegion.current
+    var range by remember { mutableStateOf(v.ratedRangeKm?.let { kotlin.math.round(region.km(it)).toLong().toString() } ?: "") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(t("Edit vehicle", "গাড়ির তথ্য সম্পাদনা")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(nickname, { nickname = it }, label = { Text(t("Nickname", "নাম")) }, singleLine = true)
-            if (VehicleDoctor.isElectric(v.toModelEnergy())) NumberField(range, { range = it }, t("Rated range per charge (km)", "এক চার্জে রেঞ্জ (কিমি)"))
+            if (VehicleDoctor.isElectric(v.toModelEnergy())) NumberField(range, { range = it }, t("Rated range per charge (${distUnit()})", "এক চার্জে রেঞ্জ (${distUnit()})"))
             Text(t("Registration, engine and chassis numbers and the driver are under Vehicle ID & QR.", "রেজিস্ট্রেশন, ইঞ্জিন ও চেসিস নম্বর এবং চালকের তথ্য 'গাড়ির পরিচয় ও QR' অংশে।"),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }, confirmButton = {
         TextButton(enabled = nickname.isNotBlank(), onClick = {
-            vm.updateVehicle(v.copy(nickname = nickname.trim(), ratedRangeKm = range.toDoubleOrNull() ?: v.ratedRangeKm))
+            vm.updateVehicle(v.copy(nickname = nickname.trim(), ratedRangeKm = range.toDoubleOrNull()?.let { region.toKm(it).toDouble() } ?: v.ratedRangeKm))
             onDismiss()
         }) { Text(t("Save", "সেভ")) }
     }, dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel", "বাতিল")) } })

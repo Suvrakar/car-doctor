@@ -38,6 +38,7 @@ fun OdometerScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
     val st by vm.state.collectAsStateWithLifecycle()
     val v = st.snapshot.vehicles.firstOrNull { it.id == id } ?: return
     var manual by remember { mutableStateOf("") }
+    val region = LocalRegion.current
     var candidates by remember { mutableStateOf<List<OdometerCandidate>>(emptyList()) }
     var reading by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
@@ -51,7 +52,7 @@ fun OdometerScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
         if (!ok) return@rememberLauncherForActivityResult
         reading = true
         scope.launch {
-            candidates = runCatching { OdometerReader.read(ctx, u, v.odometerKm) }.getOrDefault(emptyList())
+            candidates = runCatching { OdometerReader.read(ctx, u, kotlin.math.round(region.km(v.odometerKm)).toInt()) }.getOrDefault(emptyList())
             reading = false
             if (candidates.isEmpty()) msg = null
         }
@@ -81,7 +82,7 @@ fun OdometerScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
 
     Screen(t("Odometer", "ওডোমিটার"), onBack) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(t("Current: ${"%,d".format(v.odometerKm)} km", "বর্তমান: ${n(v.odometerKm)} কিমি"), style = MaterialTheme.typography.headlineSmall)
+            Text(t("Current: ", "বর্তমান: ") + dist(v.odometerKm), style = MaterialTheme.typography.headlineSmall)
             msg?.let { Text(it, color = if (it == lowerMsg) Bad else MaterialTheme.colorScheme.primary) }
             SectionCard(t("Photo the meter", "মিটারের ছবি তুলুন")) {
                 Text(t("Hold the phone close so the odometer digits fill the frame. Reading happens on your phone, offline.", "ওডোমিটারের সংখ্যাগুলো ফ্রেমে বড় করে তুলুন। ফোনেই অফলাইনে পড়া হয়।"), style = MaterialTheme.typography.bodySmall)
@@ -90,16 +91,16 @@ fun OdometerScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
                 }
                 if (candidates.isNotEmpty()) {
                     Text(t("Tap the correct reading:", "সঠিক রিডিংয়ে ট্যাপ করুন:"))
-                    candidates.forEach { c -> OutlinedButton(onClick = { save(c.km, "photo"); candidates = emptyList() }) { Text("${n(c.km)} ${t("km", "কিমি")}", fontWeight = FontWeight.Bold) } }
+                    candidates.forEach { c -> OutlinedButton(onClick = { save(region.toKm(c.km.toDouble()), "photo"); candidates = emptyList() }) { Text(n(c.km) + " " + distUnit(), fontWeight = FontWeight.Bold) } }
                 }
             }
             SectionCard(t("Type it", "লিখে দিন")) {
-                NumberField(manual, { manual = it }, t("Odometer (km)", "ওডোমিটার (কিমি)"))
-                Button(enabled = manual.toIntOrNull() != null, onClick = { save(manual.toInt(), "manual"); manual = "" }) { Text(t("Save", "সেভ")) }
+                NumberField(manual, { manual = it }, t("Odometer (${distUnit()})", "ওডোমিটার (${distUnit()})"))
+                Button(enabled = manual.toDoubleOrNull() != null, onClick = { save(region.toKm(manual.toDouble()), "manual"); manual = "" }) { Text(t("Save", "সেভ")) }
             }
             SectionCard(t("GPS trip (estimate)", "জিপিএস ট্রিপ (আনুমানিক)")) {
-                Text(t("Keep this screen open while riding; km are added to the odometer when you stop.", "চালানোর সময় এই স্ক্রিন খোলা রাখুন; থামলে কিমি ওডোমিটারে যোগ হবে।"), style = MaterialTheme.typography.bodySmall)
-                Text("${"%.1f".format(tripMeters / 1000)} ${t("km", "কিমি")}", style = MaterialTheme.typography.headlineSmall)
+                Text(t("Keep this screen open while driving; the distance is added to the odometer when you stop.", "চালানোর সময় এই স্ক্রিন খোলা রাখুন; থামলে কিমি ওডোমিটারে যোগ হবে।"), style = MaterialTheme.typography.bodySmall)
+                Text("%.1f".format(LocalRegion.current.km(tripMeters / 1000)) + " " + distUnit(), style = MaterialTheme.typography.headlineSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         if (tripOn) {

@@ -208,7 +208,7 @@ fun ServiceScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
 @Composable
 private fun PartRow(s: PartStatus, custom: Boolean, onLog: () -> Unit, onEdit: () -> Unit, onHideOrRemove: () -> Unit) {
     val tone = when (s.state) { DueState.OVERDUE -> Tone.BAD; DueState.DUE_SOON -> Tone.WARN; DueState.OK -> Tone.GOOD }
-    val kmText = s.part.intervalKm?.let { t("Every ${"%,d".format(it)} km", "প্রতি ${n(it)} কিমি") }
+    val kmText = s.part.intervalKm?.let { t("Every ", "প্রতি ") + distInterval(it) }
     val monthText = s.part.intervalMonths?.let { m ->
         when {
             kmText != null -> t(if (m == 1) "1 month" else "$m months", "${n(m)} মাস")
@@ -217,7 +217,7 @@ private fun PartRow(s: PartStatus, custom: Boolean, onLog: () -> Unit, onEdit: (
         }
     }
     val every = listOfNotNull(kmText, monthText).joinToString(" · ")
-    val last = s.lastService?.let { t("Last at ${"%,d".format(it.odometerKm)} km", "শেষ ${n(it.odometerKm)} কিমিতে") } ?: t("Not logged yet", "এখনো লগ হয়নি")
+    val last = s.lastService?.let { t("Last at ", "শেষ ") + dist(it.odometerKm) } ?: t("Not logged yet", "এখনো লগ হয়নি")
     ListItem(
         headlineContent = { Text(s.part.name.tr(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
@@ -253,7 +253,7 @@ private fun PartRow(s: PartStatus, custom: Boolean, onLog: () -> Unit, onEdit: (
 @Composable
 private fun HistoryRow(name: String, h: ServiceEntity, onDelete: () -> Unit) {
     val meta = listOfNotNull(
-        LocalDate.ofEpochDay(h.epochDay).toString(), "${n(h.odometerKm)} ${t("km", "কিমি")}", h.costBdt?.let { "৳${n(it)}" },
+        LocalDate.ofEpochDay(h.epochDay).toString(), dist(h.odometerKm), h.costBdt?.let { money(it) },
     ).joinToString(" · ")
     ListItem(
         headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -270,7 +270,7 @@ private fun HistorySummary(rows: List<ServiceEntity>) {
     SectionCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
             SummaryStat(n(rows.size), t("services", "সার্ভিস"))
-            SummaryStat("৳" + n(spent), t("spent", "খরচ"))
+            SummaryStat(money(spent), t("spent", "খরচ"))
             SummaryStat(rows.maxOfOrNull { it.epochDay }?.let { LocalDate.ofEpochDay(it).toString() } ?: "—", t("last", "শেষ"))
         }
     }
@@ -298,7 +298,8 @@ private fun AddServiceDialog(vm: MainViewModel, vehicleId: Long, parts: List<Pai
     var partId by remember { mutableStateOf(preset) }
     var custom by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
-    var km by remember { mutableStateOf(currentKm.toString()) }
+    val region = LocalRegion.current
+    var km by remember { mutableStateOf(kotlin.math.round(region.km(currentKm)).toLong().toString()) }
     var day by remember { mutableLongStateOf(today()) }
     var cost by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
@@ -307,7 +308,7 @@ private fun AddServiceDialog(vm: MainViewModel, vehicleId: Long, parts: List<Pai
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) receipt = pendingPath }
     val other = partId == CUSTOM_PART_PREFIX
     val label = when { partId == null -> ""; other -> t("Other", "অন্যান্য"); else -> parts.firstOrNull { it.first == partId }?.second ?: partId!! }
-    val valid = km.toIntOrNull() != null && partId != null && (!other || custom.isNotBlank())
+    val valid = km.toDoubleOrNull() != null && partId != null && (!other || custom.isNotBlank())
     AlertDialog(onDismissRequest = onDismiss, icon = { Icon(Icons.Default.Build, null) },
         title = { Text(t("Add service", "সার্ভিস যোগ")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -324,9 +325,9 @@ private fun AddServiceDialog(vm: MainViewModel, vehicleId: Long, parts: List<Pai
             }
             if (other) OutlinedTextField(custom, { custom = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 label = { Text(t("What was done", "কী করা হয়েছে")) }, placeholder = { Text(t("e.g. Wheel alignment", "যেমন: হুইল অ্যালাইনমেন্ট")) })
-            NumberField(km, { km = it }, t("Odometer (km)", "ওডোমিটার (কিমি)"))
+            NumberField(km, { km = it }, t("Odometer (${distUnit()})", "ওডোমিটার (${distUnit()})"))
             DateButton(day, { day = it }, t("Date", "তারিখ"))
-            NumberField(cost, { cost = it }, t("Cost ৳ (optional)", "খরচ ৳ (ঐচ্ছিক)"))
+            NumberField(cost, { cost = it }, t("Cost (${currencySymbol()}, optional)", "খরচ (${currencySymbol()}, ঐচ্ছিক)"))
             OutlinedTextField(note, { note = it }, label = { Text(t("Garage / note (optional)", "গ্যারেজ / নোট (ঐচ্ছিক)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedButton(onClick = {
                 val (uri, path) = Photos.newPhoto(ctx, "receipt")
@@ -340,7 +341,7 @@ private fun AddServiceDialog(vm: MainViewModel, vehicleId: Long, parts: List<Pai
     }, confirmButton = {
         TextButton(enabled = valid, onClick = {
             val pid = if (other) CUSTOM_PART_PREFIX + custom.trim() else partId!!
-            vm.addService(ServiceEntity(vehicleId = vehicleId, partId = pid, odometerKm = km.toInt(), epochDay = day,
+            vm.addService(ServiceEntity(vehicleId = vehicleId, partId = pid, odometerKm = region.toKm(km.toDouble()), epochDay = day,
                 costBdt = cost.toIntOrNull(), note = note.trim().ifBlank { null }, receiptPath = receipt))
             onDismiss()
         }) { Text(t("Save", "সেভ")) }
@@ -354,9 +355,10 @@ private fun AddServiceDialog(vm: MainViewModel, vehicleId: Long, parts: List<Pai
 @Composable
 private fun CustomServiceDialog(existing: com.garidoctor.core.template.PartTemplate?, taken: Set<String>, onSave: (String, Int?, Int?) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(existing?.name?.en ?: "") }
-    var km by remember { mutableStateOf(existing?.intervalKm?.toString() ?: "") }
+    val region = LocalRegion.current
+    var km by remember { mutableStateOf(existing?.intervalKm?.let { kotlin.math.round(region.km(it)).toLong().toString() } ?: "") }
     var months by remember { mutableStateOf(existing?.intervalMonths?.toString() ?: "") }
-    val k = km.toIntOrNull()?.takeIf { it > 0 }
+    val k = km.toDoubleOrNull()?.takeIf { it > 0 }?.let { region.toKm(it) }
     val m = months.toIntOrNull()?.takeIf { it > 0 }
     val clash = existing == null && name.trim().lowercase() in taken
     val valid = name.isNotBlank() && !name.contains(':') && !clash && (k != null || m != null)
@@ -371,13 +373,13 @@ private fun CustomServiceDialog(existing: com.garidoctor.core.template.PartTempl
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                         listOf(t("Car wash", "গাড়ি ধোয়া") to (null to 1), t("Engine flush", "ইঞ্জিন ফ্লাশ") to (20000 to 24), t("Headlight bulbs", "হেডলাইট বাল্ব") to (null to 24),
                             t("Seat covers", "সিট কভার") to (null to 24), t("Fire extinguisher", "অগ্নিনির্বাপক") to (null to 12)).forEach { (label, iv) ->
-                            SuggestionChip(onClick = { name = label; km = iv.first?.toString() ?: ""; months = iv.second?.toString() ?: "" }, label = { Text(label) })
+                            SuggestionChip(onClick = { name = label; km = iv.first?.let { kotlin.math.round(region.km(it)).toLong().toString() } ?: ""; months = iv.second?.toString() ?: "" }, label = { Text(label) })
                         }
                     }
                 }
                 Text(t("Remind me every… (whichever comes first)", "রিমাইন্ডার দিন প্রতি… (যেটা আগে আসে)"), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    Box(Modifier.weight(1f)) { NumberField(km, { km = it }, t("km", "কিমি")) }
+                    Box(Modifier.weight(1f)) { NumberField(km, { km = it }, distUnit()) }
                     Box(Modifier.weight(1f)) { NumberField(months, { months = it }, t("months", "মাস")) }
                 }
             }
@@ -389,19 +391,20 @@ private fun CustomServiceDialog(existing: com.garidoctor.core.template.PartTempl
 /** "Defaults per model, editable by the user": override km / months for one part of this vehicle. */
 @Composable
 private fun IntervalDialog(name: String, defKm: Int?, defMonths: Int?, curKm: Int?, curMonths: Int?, onSave: (Int?, Int?) -> Unit, onDismiss: () -> Unit) {
-    var km by remember { mutableStateOf(curKm?.toString() ?: "") }
+    val region = LocalRegion.current
+    var km by remember { mutableStateOf(curKm?.let { kotlin.math.round(region.km(it)).toLong().toString() } ?: "") }
     var months by remember { mutableStateOf(curMonths?.toString() ?: "") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(name) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(t("Whichever comes first. Default: ", "যেটা আগে আসে। ডিফল্ট: ") +
-                listOfNotNull(defKm?.let { "${n(it)} ${t("km", "কিমি")}" }, defMonths?.let { "${n(it)} ${t("months", "মাস")}" }).joinToString(" / "),
+                listOfNotNull(defKm?.let { distInterval(it) }, defMonths?.let { "${n(it)} ${t("months", "মাস")}" }).joinToString(" / "),
                 style = MaterialTheme.typography.bodySmall)
-            NumberField(km, { km = it }, t("Every … km", "প্রতি … কিমি"))
+            NumberField(km, { km = it }, t("Every … ${distUnit()}", "প্রতি … ${distUnit()}"))
             NumberField(months, { months = it }, t("Every … months", "প্রতি … মাস"))
         }
     }, confirmButton = {
-        TextButton(enabled = km.toIntOrNull()?.let { it > 0 } ?: true, onClick = {
-            val k = km.toIntOrNull()?.takeIf { it > 0 && it != defKm }
+        TextButton(enabled = km.toDoubleOrNull()?.let { it > 0 } ?: true, onClick = {
+            val k = km.toDoubleOrNull()?.takeIf { it > 0 }?.let { region.toKm(it) }?.takeIf { kotlin.math.abs(it - (defKm ?: -99)) > 2 }
             val m = months.toIntOrNull()?.takeIf { it > 0 && it != defMonths }
             onSave(k, m); onDismiss()
         }) { Text(t("Save", "সেভ")) }

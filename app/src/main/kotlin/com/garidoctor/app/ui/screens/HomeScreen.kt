@@ -105,8 +105,8 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
                 EmptyState(
                     Icons.Default.HealthAndSafety,
                     t("A health doctor for every vehicle", "প্রতিটি গাড়ির জন্য একজন হেলথ ডাক্তার"),
-                    t("Add all your vehicles: bikes, scooters, cars, SUVs, CNGs, easy-bikes, microbuses, buses, pickups and trucks. Each gets a 0–100 health score, service reminders and paper-expiry alerts. Everything stays on your phone.",
-                        "আপনার সব যানবাহন যোগ করুন: বাইক, স্কুটার, কার, এসইউভি, সিএনজি, ইজি বাইক, মাইক্রোবাস, বাস, পিকআপ ও ট্রাক। প্রতিটি পাবে ০–১০০ হেলথ স্কোর, সার্ভিস রিমাইন্ডার ও কাগজের মেয়াদের সতর্কতা। সব তথ্য আপনার ফোনেই থাকে।"),
+                    t("Cars, SUVs, motorcycles, scooters, vans and trucks. Each gets a 0–100 health score, service reminders and paper-expiry alerts. Everything stays on your phone.",
+                        "কার, এসইউভি, মোটরসাইকেল, স্কুটার, মাইক্রোবাস ও ট্রাক। প্রতিটি পাবে ০–১০০ হেলথ স্কোর, সার্ভিস রিমাইন্ডার ও কাগজের মেয়াদের সতর্কতা। সব তথ্য আপনার ফোনেই থাকে।"),
                 ) {
                     Button(onClick = onAdd, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
                         Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text(t("Add your first vehicle", "প্রথম গাড়ি যোগ করুন"))
@@ -202,7 +202,7 @@ private fun VehicleCard(v: VehicleEntity, c: Checkup?, rec: VehicleRecords?, his
                     com.garidoctor.core.model.EfficiencyUnit.of(runCatching { com.garidoctor.core.model.EnergyType.valueOf(v.energyType) }.getOrDefault(com.garidoctor.core.model.EnergyType.OCTANE)), today())
                 Gap(Spacing.m)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    AssistChip(onClick = onOdometer, label = { Text("${n(v.odometerKm)} ${t("km", "কিমি")}") },
+                    AssistChip(onClick = onOdometer, label = { Text(dist(v.odometerKm)) },
                         leadingIcon = { Icon(Icons.Outlined.Speed, null, Modifier.size(AssistChipDefaults.IconSize)) })
                     if (overdue > 0) StatusPill(t("$overdue overdue", "${n(overdue)}টি বাকি"), Tone.BAD, Modifier.align(Alignment.CenterVertically))
                     if (papers > 0) StatusPill(t("$papers paper(s)", "${n(papers)}টি কাগজ"), Tone.WARN, Modifier.align(Alignment.CenterVertically))
@@ -261,9 +261,9 @@ private fun TaskRow(task: Task, multi: Boolean, onClick: () -> Unit) {
     val prefix = if (multi) "${task.vehicle.nickname} · " else ""
     val (icon: ImageVector, title: String, sub: String, tone: Tone) = when (task) {
         is Task.Service -> Quad(Icons.Default.Build, task.partName, prefix + when {
-            task.kmOver != null && task.kmOver > 0 -> t("${task.kmOver} km overdue", "${n(task.kmOver)} কিমি পেরিয়েছে")
+            task.kmOver != null && task.kmOver > 0 -> dist(task.kmOver) + t(" overdue", " পেরিয়েছে")
             task.daysOver != null && task.daysOver > 0 -> t("${task.daysOver} days overdue", "${n(task.daysOver)} দিন পেরিয়েছে")
-            task.kmOver != null -> t("due in ${-task.kmOver} km", "${n(-task.kmOver)} কিমির মধ্যে")
+            task.kmOver != null -> t("due in ", "") + dist(-task.kmOver) + t("", " এর মধ্যে")
             task.daysOver != null -> t("due in ${-task.daysOver} days", "${n(-task.daysOver)} দিনের মধ্যে")
             else -> t("due soon", "শীঘ্রই")
         }, if (task.severity >= 80) Tone.BAD else Tone.WARN)

@@ -2,6 +2,9 @@
 
 package com.garidoctor.app.ui.screens
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -94,23 +97,76 @@ fun AddVehicleScreen(vm: MainViewModel, onBack: () -> Unit, onCreated: (Long) ->
     }
 }
 
+/** The four kinds most people own, as big cards; everything else is one tap away under "More types". */
+private val MAIN_TYPES = listOf("car", "suv", "motorcycle", "scooter")
+/** Shown only where these vehicles exist (South Asia). */
+private val REGIONAL_TYPES = setOf("cng_auto", "easy_bike")
+
 @Composable
 private fun TypeStep(all: List<VehicleTemplate>, selected: String?, onPick: (String) -> Unit) {
-    LazyVerticalGrid(GridCells.Adaptive(150.dp), contentPadding = PaddingValues(Spacing.gutter + 4.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
-        items(all, key = { it.id }) { tpl ->
+    val region = LocalRegion.current
+    val byId = all.associateBy { it.id }
+    val main = MAIN_TYPES.mapNotNull { byId[it] }
+    val more = all.filter { it.id !in MAIN_TYPES && (it.id !in REGIONAL_TYPES || region.southAsia) }
+        .sortedBy { if (it.id == "other") 1 else 0 }
+    var showMore by rememberSaveable { mutableStateOf(selected != null && selected !in MAIN_TYPES) }
+    LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(Spacing.gutter), horizontalArrangement = Arrangement.spacedBy(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        items(main, key = { it.id }) { tpl ->
             val sel = tpl.id == selected
-            AppSurface(
-                modifier = Modifier.height(120.dp).then(if (sel) Modifier.border(BorderStroke(2.dp, MaterialTheme.colorScheme.primary), MaterialTheme.shapes.large) else Modifier),
-                onClick = { onPick(tpl.id) }, contentDescription = tpl.name.tr(), elevation = if (sel) 2.dp else 6.dp,
+            val label = simpleName(tpl)
+            Surface(
+                onClick = { onPick(tpl.id) },
+                color = if (sel) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.extraLarge,
+                border = if (sel) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                modifier = Modifier.height(132.dp).semantics { contentDescription = label },
             ) {
                 Column(Modifier.fillMaxSize().padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    IconBadge(vehicleIcon(tpl.id), size = 48.dp)
-                    Gap(Spacing.s)
-                    Text(tpl.name.tr(), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2)
+                    Icon(vehicleIcon(tpl.id), null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                    Gap(Spacing.m)
+                    Text(simpleName(tpl), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 1)
+                }
+            }
+        }
+        item(span = { GridItemSpan(2) }) {
+            TextButton(onClick = { showMore = !showMore }, modifier = Modifier.padding(top = Spacing.s)) {
+                Text(if (showMore) t("Fewer types", "কম দেখান") else t("More types: van, pickup, truck, bus…", "আরও: মাইক্রোবাস, পিকআপ, ট্রাক, বাস…"))
+                Spacer(Modifier.width(4.dp)); Icon(if (showMore) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, Modifier.size(18.dp))
+            }
+        }
+        if (showMore) item(span = { GridItemSpan(2) }) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraLarge) {
+                Column(Modifier.padding(vertical = Spacing.xs)) {
+                    more.forEachIndexed { i, tpl ->
+                        if (i > 0) HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        ListItem(
+                            headlineContent = { Text(simpleName(tpl)) },
+                            leadingContent = { Icon(vehicleIcon(tpl.id), null, tint = MaterialTheme.colorScheme.primary) },
+                            trailingContent = if (tpl.id == selected) { { Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary) } } else null,
+                            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                            modifier = Modifier.clickableItem { onPick(tpl.id) },
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/** Short, global names for the type picker ("SUV" rather than "SUV / jeep", "Van" rather than "Microbus"). */
+@Composable
+private fun simpleName(tpl: VehicleTemplate): String = when (tpl.id) {
+    "car" -> t("Car", "কার")
+    "suv" -> t("SUV", "এসইউভি")
+    "motorcycle" -> t("Motorcycle", "মোটরসাইকেল")
+    "scooter" -> t("Scooter", "স্কুটার")
+    "microbus" -> t("Van / minibus", "মাইক্রোবাস")
+    "pickup" -> t("Pickup", "পিকআপ")
+    "truck" -> t("Truck", "ট্রাক")
+    "bus" -> t("Bus", "বাস")
+    "e_scooter" -> t("Electric scooter / e-bike", "ইলেকট্রিক স্কুটার")
+    "other" -> t("Something else", "অন্য কিছু")
+    else -> tpl.name.tr()
 }
 
 @Composable
@@ -127,7 +183,7 @@ private fun ModelStep(tpl: VehicleTemplate, selected: String?, onOther: (String)
                         if (i > 0) RowDivider()
                         ActionRow(vehicleIcon(tpl.id), "${m.brand} ${m.model}",
                             if (m.energyType == EnergyType.ELECTRIC_LITHIUM || m.energyType == EnergyType.ELECTRIC_LEAD_ACID) t("Electric", "ইলেকট্রিক")
-                            else m.overrides["engine_oil"]?.intervalKm?.let { t("Oil every ${"%,d".format(it)} km", "প্রতি ${n(it)} কিমিতে তেল বদল") },
+                            else m.overrides["engine_oil"]?.intervalKm?.let { t("Oil every ", "তেল বদল প্রতি ") + distInterval(it) },
                             trailing = { if (m.id == selected) Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }, onClick = { onPick(m.id) })
                     }
                     if (models.isNotEmpty()) RowDivider()
@@ -163,8 +219,10 @@ private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String
     var driver by rememberSaveable { mutableStateOf("") }
     var lastOilKm by rememberSaveable { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
-    val km = odo.toIntOrNull()
-    val oilError = lastOilKm.toIntOrNull()?.let { km != null && it > km } ?: false
+    val region = LocalRegion.current
+    val km = odo.toDoubleOrNull()?.let { region.toKm(it) }
+    val lastOil = lastOilKm.toDoubleOrNull()?.let { region.toKm(it) }
+    val oilError = lastOil?.let { km != null && it > km } ?: false
     val electric = energy == EnergyType.ELECTRIC_LEAD_ACID || energy == EnergyType.ELECTRIC_LITHIUM
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.gutter).imePadding(), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
@@ -176,17 +234,17 @@ private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String
                 singleLine = true, modifier = Modifier.fillMaxWidth())
         }
         OutlinedTextField(nickname, { nickname = it }, label = { Text(t("Nickname", "নাম")) }, placeholder = { Text(t("e.g. My Pulsar", "যেমন: আমার পালসার")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        NumberField(odo, { odo = it }, t("Current odometer (km)", "বর্তমান ওডোমিটার (কিমি)"), supporting = t("Read it from the meter", "মিটার দেখে লিখুন"))
-        NumberField(lastOilKm, { lastOilKm = it }, t("Last engine-oil change at (km) — optional", "শেষ ইঞ্জিন অয়েল বদল (কিমি) — ঐচ্ছিক"),
+        NumberField(odo, { odo = it }, t("Current odometer (${distUnit()})", "বর্তমান ওডোমিটার (${distUnit()})"), supporting = t("Read it from the meter", "মিটার দেখে লিখুন"))
+        NumberField(lastOilKm, { lastOilKm = it }, t("Last engine-oil change at (${distUnit()}) — optional", "শেষ ইঞ্জিন অয়েল বদল (${distUnit()}) — ঐচ্ছিক"),
             supporting = if (oilError) t("Can't be more than the odometer", "ওডোমিটারের চেয়ে বেশি হতে পারে না") else t("Makes your first score accurate", "প্রথম স্কোর সঠিক করে"))
         Text(t("Fuel / energy", "জ্বালানি / শক্তি"), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            EnergyType.entries.forEach { e ->
+            energyChoices(energy).forEach { e ->
                 FilterChip(selected = energy == e, onClick = { energy = e }, label = { Text(energyLabel(e)) },
                     leadingIcon = if (energy == e) { { Icon(Icons.Default.Check, null, Modifier.size(FilterChipDefaults.IconSize)) } } else null)
             }
         }
-        if (electric) NumberField(range, { range = it }, t("Range on a full charge when new (km)", "নতুন অবস্থায় এক চার্জে রেঞ্জ (কিমি)"))
+        if (electric) NumberField(range, { range = it }, t("Range on a full charge when new (${distUnit()})", "নতুন অবস্থায় এক চার্জে রেঞ্জ (${distUnit()})"))
         OutlinedTextField(reg, { reg = it }, label = { Text(t("Registration no. — optional", "রেজিস্ট্রেশন নম্বর — ঐচ্ছিক")) }, placeholder = { Text("DHAKA METRO-LA 12-3456") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         if (tpl.fleetFriendly) OutlinedTextField(driver, { driver = it }, label = { Text(t("Driver name — optional", "চালকের নাম — ঐচ্ছিক")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Gap(Spacing.s)
@@ -200,9 +258,9 @@ private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String
                 val v = VehicleEntity(templateId = tpl.id, modelPresetId = modelId ?: matched,
                     customBrand = brand.trim().takeIf { custom && it.isNotEmpty() }, customModel = model.trim().takeIf { custom && it.isNotEmpty() }, nickname = nickname.trim(), registrationNo = reg.trim().ifBlank { null },
                     odometerKm = km!!, baselineKm = km, energyType = energy.name, createdAtEpochDay = today(),
-                    driverName = driver.trim().ifBlank { null }, ratedRangeKm = range.toDoubleOrNull())
+                    driverName = driver.trim().ifBlank { null }, ratedRangeKm = range.toDoubleOrNull()?.let { region.toKm(it).toDouble() })
                 vm.addVehicle(v) { id ->
-                    lastOilKm.toIntOrNull()?.takeIf { it <= km && tpl.part("engine_oil") != null }?.let {
+                    lastOil?.takeIf { it <= km && tpl.part("engine_oil") != null }?.let {
                         vm.addService(ServiceEntity(vehicleId = id, partId = "engine_oil", odometerKm = it, epochDay = today(), note = "initial"))
                     }
                     onCreated(id)
@@ -215,13 +273,29 @@ private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String
     }
 }
 
+/**
+ * Fuel names as people say them where they live: "Octane" is Bangladesh's word for premium petrol,
+ * Americans say gasoline. Lead-acid electric and petrol+CNG only exist as choices in South Asia.
+ */
 @Composable
-fun energyLabel(e: EnergyType) = when (e) {
-    EnergyType.PETROL -> t("Petrol", "পেট্রোল")
-    EnergyType.OCTANE -> t("Octane", "অকটেন")
-    EnergyType.DIESEL -> t("Diesel", "ডিজেল")
-    EnergyType.CNG -> t("CNG", "সিএনজি")
-    EnergyType.PETROL_CNG -> t("Petrol + CNG", "পেট্রোল + সিএনজি")
-    EnergyType.ELECTRIC_LEAD_ACID -> t("Electric (lead-acid)", "ইলেকট্রিক (লেড-অ্যাসিড)")
-    EnergyType.ELECTRIC_LITHIUM -> t("Electric (lithium)", "ইলেকট্রিক (লিথিয়াম)")
+fun energyLabel(e: EnergyType): String {
+    val r = LocalRegion.current
+    val petrol = if (r.country in setOf("US", "CA", "MX", "PH", "PR")) t("Gasoline", "গ্যাসোলিন") else t("Petrol", "পেট্রোল")
+    return when (e) {
+        EnergyType.PETROL -> if (r.southAsia) t("Petrol", "পেট্রোল") else petrol
+        EnergyType.OCTANE -> if (r.southAsia) t("Octane", "অকটেন") else "$petrol " + t("(premium)", "(প্রিমিয়াম)")
+        EnergyType.DIESEL -> t("Diesel", "ডিজেল")
+        EnergyType.CNG -> t("CNG", "সিএনজি")
+        EnergyType.PETROL_CNG -> t("Petrol + CNG", "পেট্রোল + সিএনজি")
+        EnergyType.ELECTRIC_LEAD_ACID -> t("Electric (lead-acid)", "ইলেকট্রিক (লেড-অ্যাসিড)")
+        EnergyType.ELECTRIC_LITHIUM -> if (r.southAsia) t("Electric (lithium)", "ইলেকট্রিক (লিথিয়াম)") else t("Electric", "ইলেকট্রিক")
+    }
+}
+
+/** The fuel choices worth showing here; the current one is always kept. */
+@Composable
+fun energyChoices(current: EnergyType): List<EnergyType> {
+    val r = LocalRegion.current
+    val regional = setOf(EnergyType.PETROL_CNG, EnergyType.ELECTRIC_LEAD_ACID)
+    return EnergyType.entries.filter { r.southAsia || it !in regional || it == current }
 }

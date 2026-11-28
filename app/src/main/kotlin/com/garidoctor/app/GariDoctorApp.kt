@@ -51,6 +51,7 @@ class GariDoctorApp : Application() {
         instance = this
         // Only cheap, synchronous setup here: the first frame waits for onCreate.
         prefs = Prefs(this)
+        com.garidoctor.core.region.DisplayUnits.distance = prefs.region.value.distance
         applyThemeMode(prefs.themeMode.value)
         Translations.loader = assetText
         val db = AppDatabase.get(this) // opens lazily on first query (off the main thread)
