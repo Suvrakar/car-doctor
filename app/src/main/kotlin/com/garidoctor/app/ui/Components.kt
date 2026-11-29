@@ -25,6 +25,8 @@ import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -215,12 +217,28 @@ enum class Tab(val route: String) { GARAGE("home"), MECHANICS("mechanics"), SETT
 
 @Composable
 fun MainNavBar(current: Tab, onSelect: (Tab) -> Unit) {
+    val tabs = listOf(
+        Triple(Tab.GARAGE, t("Garage", "গ্যারেজ"), Icons.Filled.DirectionsCar to Icons.Outlined.DirectionsCar),
+        Triple(Tab.MECHANICS, t("Nearby", "কাছাকাছি"), Icons.Filled.NearMe to Icons.Outlined.NearMe),
+        Triple(Tab.SETTINGS, t("Settings", "সেটিংস"), Icons.Filled.Settings to Icons.Outlined.Settings),
+    )
+    // Tablets, foldables and landscape: a side rail (Material guidance for widths of 600 dp and up).
+    if (LocalWide.current) {
+        NavigationRail(containerColor = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxHeight()) {
+            Spacer(Modifier.weight(1f))
+            tabs.forEach { (tab, label, icons) ->
+                NavigationRailItem(
+                    selected = current == tab, onClick = { if (current != tab) onSelect(tab) },
+                    icon = { Icon(if (current == tab) icons.first else icons.second, contentDescription = null) },
+                    label = { Text(label, maxLines = 1) }, modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
+            Spacer(Modifier.weight(1f))
+        }
+        return
+    }
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = if (isSoft) 0.dp else 3.dp) {
-        listOf(
-            Triple(Tab.GARAGE, t("Garage", "গ্যারেজ"), Icons.Filled.DirectionsCar to Icons.Outlined.DirectionsCar),
-            Triple(Tab.MECHANICS, t("Nearby", "কাছাকাছি"), Icons.Filled.NearMe to Icons.Outlined.NearMe),
-            Triple(Tab.SETTINGS, t("Settings", "সেটিংস"), Icons.Filled.Settings to Icons.Outlined.Settings),
-        ).forEach { (tab, label, icons) ->
+        tabs.forEach { (tab, label, icons) ->
             NavigationBarItem(
                 selected = current == tab, onClick = { if (current != tab) onSelect(tab) },
                 icon = { Icon(if (current == tab) icons.first else icons.second, contentDescription = null) },
@@ -229,6 +247,23 @@ fun MainNavBar(current: Tab, onSelect: (Tab) -> Unit) {
         }
     }
 }
+
+/**
+ * rememberCoroutineScope() plus CrashGuard's handler: a failed task started from a screen (save, scan,
+ * network call) shows a short message instead of closing the app.
+ */
+@Composable
+fun rememberSafeScope(): kotlinx.coroutines.CoroutineScope {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    return remember(scope) { kotlinx.coroutines.CoroutineScope(scope.coroutineContext + com.garidoctor.app.util.CrashGuard.handler(ctx)) }
+}
+
+/** True on screens 600 dp wide or more (tablets, unfolded foldables, phones in landscape). */
+val LocalWide = staticCompositionLocalOf { false }
+
+/** Content never stretches wider than this on big screens: long lines and huge cards are hard to read. */
+val MAX_CONTENT_WIDTH = 720.dp
 
 /**
  * Standard screen: top app bar that tints on scroll (or a large collapsing one for top-level
@@ -243,24 +278,49 @@ fun Screen(
     bottomBar: @Composable () -> Unit = {},
     fab: @Composable () -> Unit = {},
     snackbar: SnackbarHostState? = null,
+    /** Top-level tabs: a leading mark (e.g. the app logo) and a line under the title (e.g. location). */
+    leading: (@Composable () -> Unit)? = null,
+    subtitle: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val behavior = if (large) TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else TopAppBarDefaults.pinnedScrollBehavior()
+    // Compact bars everywhere (Google apps style): the content starts near the top instead of under a
+    // tall collapsing title. `large` marks top-level tabs, which get a bolder title.
+    val behavior = TopAppBarDefaults.pinnedScrollBehavior()
     val nav: @Composable () -> Unit = {
         if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Back", "পেছনে")) }
+        else if (leading != null) Box(Modifier.padding(start = 12.dp, end = 4.dp)) { leading() }
     }
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    CompositionLocalProvider(LocalWide provides wide) {
+    Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    if (wide) bottomBar() // the rail sits beside the content
     Scaffold(
-        modifier = Modifier.nestedScroll(behavior.nestedScrollConnection),
+        modifier = Modifier.weight(1f).nestedScroll(behavior.nestedScrollConnection),
         topBar = {
-            if (large) LargeTopAppBar(title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = nav, actions = actions, scrollBehavior = behavior)
-            else TopAppBar(title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }, navigationIcon = nav, actions = actions, scrollBehavior = behavior)
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = if (large) MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) else MaterialTheme.typography.titleLarge)
+                        subtitle?.invoke()
+                    }
+                },
+                navigationIcon = nav, actions = actions, scrollBehavior = behavior,
+                colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
+            )
         },
-        bottomBar = bottomBar,
+        bottomBar = { if (!wide) bottomBar() },
         floatingActionButton = fab,
         snackbarHost = { if (snackbar != null) SnackbarHost(snackbar) },
         containerColor = MaterialTheme.colorScheme.surface,
-        content = content,
-    )
+    ) { pad ->
+        // Centred column with a readable maximum width on large screens; full width on phones.
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize()) { content(pad) }
+        }
+    }
+    }
+    }
 }
 
 // ───────────────────────────── Inputs ─────────────────────────────

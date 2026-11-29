@@ -45,6 +45,8 @@ data class UiState(
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val g = app as GariDoctorApp
+    /** Every task this ViewModel starts: an unexpected error shows a short message instead of closing the app. */
+    private val safe = com.garidoctor.app.util.CrashGuard.handler(app)
     val repo = g.repository
     val prefs = g.prefs
     val lang: StateFlow<Lang> = prefs.lang
@@ -101,7 +103,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         // Firebase topics follow the settings: language, vehicle types in the garage, plan, on/off.
-        viewModelScope.launch {
+        viewModelScope.launch(safe) {
             val types = state.filter { it.loaded }.map { s -> s.snapshot.vehicles.map { it.templateId }.toSet() }.distinctUntilChanged()
             combine(prefs.pushEnabled, prefs.lang, prefs.pro, types) { on, l, p, t -> com.garidoctor.app.notify.Push.wantedTopics(on, l.code, t, p) }
                 .distinctUntilChanged()
@@ -190,8 +192,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun addCustomService(vehicleId: Long, name: String, km: Int?, months: Int?) = io { repo.addCustomService(vehicleId, name, km, months) }
     fun removeCustomService(vehicleId: Long, partId: String) = io { repo.removeCustomService(vehicleId, partId) }
 
-    private fun io(block: suspend () -> Unit) { viewModelScope.launch { block() } }
-    fun addVehicle(v: VehicleEntity, onDone: (Long) -> Unit) = viewModelScope.launch { onDone(repo.addVehicle(v)) }
+    private fun io(block: suspend () -> Unit) { viewModelScope.launch(safe) { block() } }
+    fun addVehicle(v: VehicleEntity, onDone: (Long) -> Unit) = viewModelScope.launch(safe) { onDone(repo.addVehicle(v)) }
 
     /** Offer a typed-in model to the shared catalogue (reviewed before anyone else sees it). */
     fun suggestModel(templateId: String, brand: String, model: String, energy: com.garidoctor.core.model.EnergyType?) =
@@ -200,7 +202,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun suggestionsLeftToday() = g.community.suggestionsLeftToday()
     fun updateVehicle(v: VehicleEntity) = io { repo.updateVehicle(v) }
     fun deleteVehicle(v: VehicleEntity) = io { repo.deleteVehicle(v); com.garidoctor.app.ui.screens.VehiclePhotos.delete(v.photoPath) }
-    fun updateOdometer(id: Long, km: Int, source: String, onResult: (Boolean) -> Unit = {}) = viewModelScope.launch { onResult(repo.updateOdometer(id, km, source)) }
+    fun updateOdometer(id: Long, km: Int, source: String, onResult: (Boolean) -> Unit = {}) = viewModelScope.launch(safe) { onResult(repo.updateOdometer(id, km, source)) }
     fun addService(s: ServiceEntity) = io { repo.addService(s) }
     fun deleteService(id: Long) = io { repo.deleteService(id) }
     fun addFuel(f: FuelEntity) = io { repo.addFuel(f) }

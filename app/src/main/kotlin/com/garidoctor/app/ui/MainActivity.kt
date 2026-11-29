@@ -40,6 +40,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.garidoctor.app.ui.screens.*
+import androidx.compose.material.icons.filled.Warning
 import com.garidoctor.app.ui.theme.Accent
 import com.garidoctor.app.ui.theme.GariTheme
 import com.garidoctor.app.ui.theme.UiStyle
@@ -72,11 +73,24 @@ class MainActivity : AppCompatActivity() {
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
             val ctx = LocalContext.current
             val perf = remember(perfMode, resumes) { DevicePerf.policy(ctx, perfMode) }
+            // After a crash: offer to email the saved report (never sent automatically).
+            var crashReport by remember { mutableStateOf(com.garidoctor.app.util.CrashGuard.pending(ctx)) }
             CompositionLocalProvider(LocalLang provides lang, LocalRegion provides region, LocalPerf provides perf) {
                 // Light/dark comes from AppCompat's night mode (set from Settings), so isSystemInDarkTheme() is right.
                 GariTheme(style = if (style == "SOFT") UiStyle.SOFT else UiStyle.MATERIAL, accent = Accent.of(accent)) {
                     val chosen by vm.prefs.langChosen.collectAsStateWithLifecycle()
                     if (!chosen) LanguageOnboarding(vm) else { NotificationPermission(vm); AppNav(vm, startVehicle, shortcut) }
+                    crashReport?.let { report ->
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { com.garidoctor.app.util.CrashGuard.dismiss(ctx); crashReport = null },
+                            icon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Warning, null) },
+                            title = { androidx.compose.material3.Text(t("Sorry, the app closed unexpectedly", "দুঃখিত, অ্যাপটি হঠাৎ বন্ধ হয়ে গিয়েছিল")) },
+                            text = { androidx.compose.material3.Text(t("Send us the error report so we can fix it? It contains only the error and your phone model, no personal data.",
+                                "সমস্যাটি ঠিক করতে ত্রুটির রিপোর্ট পাঠাবেন? এতে শুধু ত্রুটি ও ফোনের মডেল থাকে, কোনো ব্যক্তিগত তথ্য নয়।")) },
+                            confirmButton = { androidx.compose.material3.TextButton(onClick = { com.garidoctor.app.util.CrashGuard.sendReport(ctx, report); crashReport = null }) { androidx.compose.material3.Text(t("Send report", "রিপোর্ট পাঠান")) } },
+                            dismissButton = { androidx.compose.material3.TextButton(onClick = { com.garidoctor.app.util.CrashGuard.dismiss(ctx); crashReport = null }) { androidx.compose.material3.Text(t("Not now", "এখন না")) } },
+                        )
+                    }
                 }
             }
         }

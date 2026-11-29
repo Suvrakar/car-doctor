@@ -134,7 +134,7 @@ fun rememberVehiclePhoto(path: String?): ImageBitmap? {
 @Composable
 fun rememberVehiclePhotoEditor(vm: MainViewModel, v: VehicleEntity): () -> Unit {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = com.garidoctor.app.ui.rememberSafeScope()
     var open by remember { mutableStateOf(false) }
     var pendingCamera by remember { mutableStateOf<Pair<Uri, String>?>(null) }
     fun apply(source: Uri, cleanup: String? = null) = scope.launch {

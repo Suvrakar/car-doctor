@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun OdometerScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = com.garidoctor.app.ui.rememberSafeScope()
     val st by vm.state.collectAsStateWithLifecycle()
     val v = st.snapshot.vehicles.firstOrNull { it.id == id } ?: return
     var manual by remember { mutableStateOf("") }

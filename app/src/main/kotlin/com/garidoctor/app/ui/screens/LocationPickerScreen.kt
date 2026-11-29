@@ -47,7 +47,7 @@ import org.osmdroid.views.overlay.TilesOverlay
 @Composable
 fun LocationPickerScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = com.garidoctor.app.ui.rememberSafeScope()
     val english = LocalLang.current.code != "bn"
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val pinned = remember { Nearby.pinned(ctx) }

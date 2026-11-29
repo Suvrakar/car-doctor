@@ -44,13 +44,14 @@ class GariDoctorApp : Application() {
     val registryReady: StateFlow<Boolean> = _ready
 
     /** Background work that must never block the first frame. */
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val appScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Default + com.garidoctor.app.util.CrashGuard.handler(this, quiet = true)) }
 
     /** Bundled JSON lives in Android assets: much faster than Java resources inside the APK. */
     val assetText: (String) -> String? = { path -> runCatching { assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() } }.getOrNull() }
 
     override fun onCreate() {
         super.onCreate()
+        com.garidoctor.app.util.CrashGuard.install(this)
         instance = this
         // Only cheap, synchronous setup here: the first frame waits for onCreate.
         prefs = Prefs(this)

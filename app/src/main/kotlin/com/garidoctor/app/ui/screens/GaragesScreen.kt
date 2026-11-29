@@ -62,7 +62,7 @@ private data class PlaceDetails(
 @Composable
 fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, onPickLocation: () -> Unit = {}, bottomBar: @Composable () -> Unit = {}) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = com.garidoctor.app.ui.rememberSafeScope()
     val saved by vm.savedPlaces.collectAsStateWithLifecycle()
     val lang = LocalLang.current
     val english = lang != com.garidoctor.core.model.Lang.BN

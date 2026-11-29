@@ -387,7 +387,7 @@ private fun InfoDialog(icon: ImageVector, title: String, body: String, onDismiss
 @Composable
 private fun BackupSheet(vm: MainViewModel, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = com.garidoctor.app.ui.rememberSafeScope()
     var msg by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf<(() -> Unit)?>(null) }

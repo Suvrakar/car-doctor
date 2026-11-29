@@ -87,7 +87,9 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
     val tasks = remember(st.snapshot, st.checkups, lang) { buildTasks(st.snapshot.vehicles, st.checkups, st.snapshot.records, st.snapshot.symptoms, lang) }
 
     Screen(
-        title = t("OBD2: Car Doctor AI", "OBD2: কার ডক্টর AI"), onBack = null, large = true, bottomBar = bottomBar,
+        title = t("Car Doctor AI", "কার ডক্টর AI"), onBack = null, large = true, bottomBar = bottomBar,
+        leading = { AppMark() },
+        subtitle = { HereLine { onNav("pick-location") } },
         actions = { InboxBell { onNav("inbox") } },
         fab = {
             if (st.snapshot.vehicles.isNotEmpty()) ExtendedFloatingActionButton(
@@ -144,11 +146,10 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
         }
         LazyColumn(
             state = list, modifier = Modifier.padding(pad),
-            contentPadding = PaddingValues(start = Spacing.gutter, end = Spacing.gutter, bottom = 96.dp),
+            contentPadding = PaddingValues(start = Spacing.gutter, end = Spacing.gutter, top = Spacing.s, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
-            item(key = "here") { HereLine { onNav("pick-location") } }
-            item {
+            if (!compact) item {
                 val open = if (compact) counts[GarageStatus.ATTENTION] ?: 0 else tasks.size
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (open == 0) Icons.Default.CheckCircle else Icons.Default.Info, null, Modifier.size(20.dp),
@@ -227,6 +228,16 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
 
 private const val SEARCH_FROM = 5
 
+/** The app's mark for the Home bar: the logo glyph on the brand colour. */
+@Composable
+private fun AppMark() {
+    Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center) {
+        Icon(androidx.compose.ui.res.painterResource(com.garidoctor.app.R.drawable.ic_launcher_monochrome), null,
+            tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp))
+    }
+}
+
 /**
  * "📍 Gulshan, Dhaka · 🇧🇩 Bangladesh" under the title. Shows the saved name at once, then refines it with
  * a fresh location fix; a spot the user pinned on the map wins over GPS. Without location permission,
@@ -265,12 +276,24 @@ private fun HereLine(onClick: () -> Unit) {
     Row(Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(if (pinned != null) Icons.Default.PushPin else Icons.Default.LocationOn, if (pinned != null) t("Pinned location", "পিন করা লোকেশন") else null,
-            Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(6.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false))
-        Icon(Icons.Default.ArrowDropDown, t("Change location", "লোকেশন বদলান"), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Default.ArrowDropDown, t("Change location", "লোকেশন বদলান"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** Short paper names for tight places (the full names are for forms): "Fitness", not "Inspection / roadworthiness (MOT, fitness)". */
+@Composable
+fun docShort(type: com.garidoctor.core.model.DocumentType): String = when (type) {
+    com.garidoctor.core.model.DocumentType.REGISTRATION -> t("Registration", "রেজিস্ট্রেশন")
+    com.garidoctor.core.model.DocumentType.FITNESS -> t("Fitness", "ফিটনেস")
+    com.garidoctor.core.model.DocumentType.TAX_TOKEN -> t("Road tax", "ট্যাক্স টোকেন")
+    com.garidoctor.core.model.DocumentType.INSURANCE -> t("Insurance", "ইন্স্যুরেন্স")
+    com.garidoctor.core.model.DocumentType.DRIVING_LICENCE -> t("Licence", "লাইসেন্স")
+    com.garidoctor.core.model.DocumentType.ROUTE_PERMIT -> t("Permit", "পারমিট")
+    com.garidoctor.core.model.DocumentType.CNG_CYLINDER_RETEST -> t("Cylinder test", "সিলিন্ডার টেস্ট")
 }
 
 /** Red (expired) or amber (this week) banner at the top of Home, so a lapsed paper can't be missed. */
@@ -279,7 +302,7 @@ private fun PapersBanner(due: List<Pair<VehicleEntity, com.garidoctor.core.docs.
     val (v, first) = due.first()
     val expired = due.any { it.second.daysLeft < 0 }
     val tone = if (expired) Tone.BAD else Tone.WARN
-    val name = first.doc.type.label.tr()
+    val name = docShort(first.doc.type)
     val title = when {
         due.size > 1 && expired -> t("${due.size} papers need renewing", "${n(due.size)}টি কাগজ নবায়ন করতে হবে")
         due.size > 1 -> t("${due.size} papers expire this week", "এই সপ্তাহে ${n(due.size)}টি কাগজের মেয়াদ শেষ")
@@ -287,7 +310,7 @@ private fun PapersBanner(due: List<Pair<VehicleEntity, com.garidoctor.core.docs.
         first.daysLeft == 0L -> t("$name expires today", "আজ $name এর মেয়াদ শেষ")
         else -> t("$name expires in ${first.daysLeft} days", "${n(first.daysLeft)} দিনে $name এর মেয়াদ শেষ")
     }
-    val names = due.take(3).map { (dv, ds) -> (if (multi) "${dv.nickname}: " else "") + ds.doc.type.label.tr() } // map is inline: tr() allowed
+    val names = due.take(3).map { (dv, ds) -> (if (multi) "${dv.nickname}: " else "") + docShort(ds.doc.type) } // map is inline: composable calls allowed
     val body = if (due.size > 1) names.joinToString(" · ") +
             (if (due.size > 3) t(" and ${due.size - 3} more", " এবং আরও ${n(due.size - 3)}টি") else "")
         else (if (multi) "${v.nickname} · " else "") + (if (first.daysLeft < 0) t("Expired ${-first.daysLeft} day(s) ago. Driving without it can mean a fine.",

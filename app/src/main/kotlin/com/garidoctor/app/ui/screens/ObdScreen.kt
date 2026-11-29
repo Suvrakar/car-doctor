@@ -75,7 +75,7 @@ fun ObdScreen(vm: MainViewModel, id: Long, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val st by vm.state.collectAsStateWithLifecycle()
     val lang by vm.lang.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    val scope = com.garidoctor.app.ui.rememberSafeScope()
     val client = remember { ElmClient(ctx) }
     DisposableEffect(Unit) { onDispose { client.close() } }
     val dict = remember { GariDoctorApp.instance.repository.dtc }

@@ -70,7 +70,7 @@ fun AiConsentDialog(onAllow: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 fun CloudAiButton(vm: MainViewModel, label: String, onError: (String) -> Unit, onRun: suspend () -> Unit) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = com.garidoctor.app.ui.rememberSafeScope()
     val consent by vm.aiConsent.collectAsStateWithLifecycle()
     val quota by vm.ai.quota.collectAsStateWithLifecycle()
     var askConsent by remember { mutableStateOf(false) }
@@ -154,7 +154,7 @@ private fun merge(a: ScannedDocument, b: ScannedDocument?) = if (b == null) a el
 @Composable
 fun PaperScanFlow(vm: MainViewModel, vehicleId: Long, allowed: List<DocumentType>, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = com.garidoctor.app.ui.rememberSafeScope()
     var photo by remember { mutableStateOf<Pair<Uri, String>?>(null) }
     var reading by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<ScannedDocument?>(null) }
@@ -208,7 +208,7 @@ fun PaperScanFlow(vm: MainViewModel, vehicleId: Long, allowed: List<DocumentType
 @Composable
 fun ReceiptScanFlow(vm: MainViewModel, vehicle: VehicleEntity, tpl: VehicleTemplate, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = com.garidoctor.app.ui.rememberSafeScope()
     val parts = remember(tpl) { tpl.parts.map { it.id }.toSet() }
     var photo by remember { mutableStateOf<Pair<Uri, String>?>(null) }
     var reading by remember { mutableStateOf(false) }

@@ -9,6 +9,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -62,10 +65,16 @@ fun GarageSummary(counts: Map<GarageStatus, Int>, selected: GarageStatus?, onSel
                 modifier = Modifier.weight(1f).semantics { contentDescription = "$count $label" },
             ) {
                 Column(Modifier.padding(horizontal = Spacing.m, vertical = Spacing.m)) {
-                    Text(n(count), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
-                        color = if (count > 0) s.tone().onContainer() else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = if (count > 0) s.tone().onContainer() else MaterialTheme.colorScheme.onSurfaceVariant)
+                    val fg = if (count > 0) s.tone().onContainer() else MaterialTheme.colorScheme.onSurfaceVariant
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(n(count), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = fg, modifier = Modifier.weight(1f))
+                        Icon(when (s) {
+                            GarageStatus.ATTENTION -> androidx.compose.material.icons.Icons.Default.ErrorOutline
+                            GarageStatus.DUE_SOON -> androidx.compose.material.icons.Icons.Default.Schedule
+                            GarageStatus.GOOD -> androidx.compose.material.icons.Icons.Default.CheckCircleOutline
+                        }, null, tint = fg.copy(alpha = 0.8f), modifier = Modifier.size(20.dp))
+                    }
+                    Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = fg)
                 }
             }
         }
@@ -78,7 +87,7 @@ fun GarageSearch(query: String, onChange: (String) -> Unit) {
         query, onChange, singleLine = true, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth(),
         leadingIcon = { Icon(Icons.Default.Search, null) },
         trailingIcon = if (query.isNotEmpty()) { { IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Close, t("Clear", "মুছুন")) } } } else null,
-        placeholder = { Text(t("Search name, plate, model or driver", "নাম, নম্বর, মডেল বা চালক খুঁজুন")) },
+        placeholder = { Text(t("Search name, plate, model or driver", "নাম, নম্বর, মডেল বা চালক খুঁজুন"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
     )
 }
 
