@@ -119,24 +119,40 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
         var typeFilter by rememberSaveable { mutableStateOf<String?>(null) }
         val active = typeFilter?.takeIf { f -> types.any { it.first == f } } // the filtered type may have been deleted
         val shownVehicles = remember(st.snapshot.vehicles, active) { st.snapshot.vehicles.filter { active == null || it.templateId == active } }
+        // Two or more vehicles: one compact line each, most urgent first (big cards don't scale to a fleet).
+        val compact = st.snapshot.vehicles.size >= 2
+        var statusFilter by rememberSaveable { mutableStateOf<GarageStatus?>(null) }
+        var query by rememberSaveable { mutableStateOf("") }
+        val entries = garageEntries(shownVehicles, st, tasks)
+        val counts = remember(entries) { entries.groupingBy { it.status }.eachCount() }
+        val q = query.trim()
+        val listed = remember(entries, statusFilter, q) {
+            entries.filter { e ->
+                (statusFilter == null || e.status == statusFilter) &&
+                    (q.isEmpty() || listOfNotNull(e.vehicle.nickname, e.subtitle, e.vehicle.registrationNo, e.vehicle.driverName).any { it.contains(q, ignoreCase = true) })
+            }
+        }
         LazyColumn(
             state = list, modifier = Modifier.padding(pad),
             contentPadding = PaddingValues(start = Spacing.gutter, end = Spacing.gutter, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
             item {
-                val open = tasks.size
+                val open = if (compact) counts[GarageStatus.ATTENTION] ?: 0 else tasks.size
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (open == 0) Icons.Default.CheckCircle else Icons.Default.Info, null, Modifier.size(20.dp),
                         tint = if (open == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary)
                     Spacer(Modifier.width(Spacing.s))
                     Text(
-                        if (open == 0) t("All vehicles are in good shape", "সব গাড়ি ভালো অবস্থায় আছে")
+                        if (compact) t("${shownVehicles.size} vehicles", "${n(shownVehicles.size)}টি গাড়ি") + " · " +
+                            (if (open == 0) t("all in good shape", "সব ভালো অবস্থায়") else t("$open need attention", "${n(open)}টিতে মনোযোগ দরকার"))
+                        else if (open == 0) t("All vehicles are in good shape", "সব গাড়ি ভালো অবস্থায় আছে")
                         else t("$open thing(s) need your attention", "${n(open)}টি বিষয়ে মনোযোগ দরকার"),
                         style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+            if (compact) item(key = "summary") { GarageSummary(counts, statusFilter) { statusFilter = it } }
             // Type filter appears once the garage holds more than one kind of vehicle.
             if (types.size > 1) item {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -148,7 +164,17 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
                     }
                 }
             }
-            items(shownVehicles, key = { it.id }) { v ->
+            if (compact) {
+                if (st.snapshot.vehicles.size >= SEARCH_FROM) item(key = "search") { GarageSearch(query) { query = it } }
+                if (listed.isEmpty()) item(key = "none") {
+                    Text(t("No vehicles match", "কোনো গাড়ি মেলেনি"), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.l))
+                }
+                item(key = "list") {
+                    // One block, so spacedBy doesn't separate the rows of the card.
+                    Column { listed.forEachIndexed { i, e -> key(e.vehicle.id) { GarageRow(e, i, listed.size) { onOpen(e.vehicle.id) } } } }
+                }
+            } else items(shownVehicles, key = { it.id }) { v ->
                 val tpl = st.registry.template(v.templateId)
                 val editPhoto = rememberVehiclePhotoEditor(vm, v)
                 // The nickname is often the model already; show the model (or type) and plate underneath.
@@ -161,7 +187,8 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
                 SectionHeader(if (shownVehicles.size > 1) t("Insights · all vehicles", "বিশ্লেষণ · সব গাড়ি") else t("Insights", "বিশ্লেষণ"))
                 SpendingCard(shownVehicles.flatMap { histories[it.id].orEmpty() }, today())
             }
-            if (tasks.isNotEmpty()) {
+            // With several vehicles each row already shows its top issue; the full to-do list lives on each vehicle.
+            if (tasks.isNotEmpty() && !compact) {
                 item { SectionHeader(t("Needs attention", "মনোযোগ দরকার")) }
                 item {
                     AppSurface(Modifier.fillMaxWidth().animateContentSize()) { Column {
@@ -179,8 +206,43 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
             if (!pro) item { Box(Modifier.fillMaxWidth().padding(top = Spacing.s), contentAlignment = Alignment.Center) { com.garidoctor.app.ads.BannerAd() } }
         }
     }
-    if (showPro) ProDialog(vm, t("The free version supports one vehicle. Unlock Pro for multiple vehicles, live OBD graphs and no ads.",
-        "ফ্রি ভার্সনে একটি গাড়ি। একাধিক গাড়ি, লাইভ OBD গ্রাফ ও বিজ্ঞাপনমুক্ত ব্যবহারের জন্য প্রো আনলক করুন।")) { showPro = false }
+    if (showPro) ProDialog(vm, t("The free version covers one vehicle. Pro is for families, rental cars and fleets: unlimited vehicles in one garage view that puts the ones needing attention first, search by plate or driver, plus live OBD graphs and no ads.",
+        "ফ্রি ভার্সনে একটি গাড়ি। প্রো পরিবার, রেন্ট-এ-কার ও বহরের জন্য: এক তালিকায় যত খুশি গাড়ি, যেগুলোতে মনোযোগ দরকার সেগুলো আগে, নম্বর বা চালক দিয়ে খোঁজা, লাইভ OBD গ্রাফ এবং বিজ্ঞাপন নেই।")) { showPro = false }
+}
+
+private const val SEARCH_FROM = 5
+
+/** Status, subtitle and one-line summary per vehicle, most urgent first. */
+@Composable
+private fun garageEntries(vehicles: List<VehicleEntity>, st: UiState, tasks: List<Task>): List<GarageEntry> {
+    val byVehicle = remember(tasks) { tasks.groupBy { it.vehicle.id } }
+    val texts = vehicles.associate { v -> v.id to byVehicle[v.id]?.firstOrNull()?.let { taskText(it, "") } }
+    val nextLabel = t("Next: ", "পরবর্তী: ")
+    val allGood = t("All good", "সব ঠিক আছে")
+    val inDays = t(" days", " দিন")
+    val names = vehicles.associate { v ->
+        val tpl = st.registry.template(v.templateId)
+        v.id to listOfNotNull(tpl?.let { v.modelLabel(it) }?.takeIf { it != v.nickname } ?: tpl?.name?.tr(), v.registrationNo, v.driverName).joinToString(" · ")
+    }
+    val distances = vehicles.associate { v -> v.id to st.checkups[v.id]?.let { com.garidoctor.core.analytics.Insights.nextService(it.parts) }?.kmLeft?.let { dist(it) } }
+    val parts = vehicles.associate { v -> v.id to st.checkups[v.id]?.let { com.garidoctor.core.analytics.Insights.nextService(it.parts) }?.partName?.tr() }
+    return remember(vehicles, st.checkups, tasks, texts.hashCode(), names.hashCode()) {
+        vehicles.map { v ->
+            val c = st.checkups[v.id]
+            val top = byVehicle[v.id]?.firstOrNull()
+            val status = when {
+                top != null && (top.severity >= 70 || texts[v.id]?.d == Tone.BAD) -> GarageStatus.ATTENTION
+                top != null -> GarageStatus.DUE_SOON
+                c != null && c.health.band.tone() != Tone.GOOD -> GarageStatus.DUE_SOON
+                else -> GarageStatus.GOOD
+            }
+            val line = texts[v.id]?.let { "${it.b} · ${it.c}" }
+                ?: c?.let { com.garidoctor.core.analytics.Insights.nextService(it.parts) }?.let { ns ->
+                    nextLabel + (parts[v.id] ?: "") + (distances[v.id]?.let { " · $it" } ?: ns.daysLeft?.let { " · ${it}$inDays" } ?: "")
+                } ?: allGood
+            GarageEntry(v, names[v.id].orEmpty(), c?.health?.score, status, line)
+        }.sortedWith(compareBy({ it.status.ordinal }, { it.score ?: 100 }))
+    }
 }
 
 @Composable
@@ -258,8 +320,13 @@ private fun VehicleHeader(v: VehicleEntity, subtitle: String, onPhoto: () -> Uni
 
 @Composable
 private fun TaskRow(task: Task, multi: Boolean, onClick: () -> Unit) {
-    val prefix = if (multi) "${task.vehicle.nickname} · " else ""
-    val (icon: ImageVector, title: String, sub: String, tone: Tone) = when (task) {
+    val (icon, title, sub, tone) = taskText(task, if (multi) "${task.vehicle.nickname} · " else "")
+    ActionRow(icon, title, sub, tone, onClick = onClick)
+}
+
+@Composable
+private fun taskText(task: Task, prefix: String): Quad<ImageVector, String, String, Tone> =
+    when (task) {
         is Task.Service -> Quad(Icons.Default.Build, task.partName, prefix + when {
             task.kmOver != null && task.kmOver > 0 -> dist(task.kmOver) + t(" overdue", " পেরিয়েছে")
             task.daysOver != null && task.daysOver > 0 -> t("${task.daysOver} days overdue", "${n(task.daysOver)} দিন পেরিয়েছে")
@@ -272,8 +339,6 @@ private fun TaskRow(task: Task, multi: Boolean, onClick: () -> Unit) {
             if (task.daysLeft < 0 || task.daysLeft <= 7) Tone.BAD else Tone.WARN)
         is Task.Problem -> Quad(Icons.Default.HealthAndSafety, task.summary, prefix + task.urgency.label.tr(), task.urgency.tone())
     }
-    ActionRow(icon, title, sub, tone, onClick = onClick)
-}
 
 /** Icon in a tonal circle with its label underneath (Google Pay / Maps shortcut style). */
 @Composable

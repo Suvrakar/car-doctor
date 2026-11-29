@@ -89,8 +89,12 @@ object VehiclePhotos {
             .firstOrNull { it in have }
     }
 
-    fun loadSample(context: Context, key: String): ImageBitmap? = runCatching {
-        context.assets.open("vehicles/$key.webp").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+    fun loadSample(context: Context, key: String, targetPx: Int = 1080): ImageBitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.assets.open("vehicles/$key.webp").use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= targetPx) sample *= 2
+        context.assets.open("vehicles/$key.webp").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }?.asImageBitmap()
     }.getOrNull()
 
     data class Credit(val title: String, val artist: String, val license: String, val page: String)
@@ -104,12 +108,12 @@ object VehiclePhotos {
 class VehicleImage(val bitmap: ImageBitmap, val own: Boolean)
 
 @Composable
-fun rememberVehicleImage(v: VehicleEntity): VehicleImage? {
+fun rememberVehicleImage(v: VehicleEntity, targetPx: Int = 1080): VehicleImage? {
     val ctx = LocalContext.current
-    val state = produceState<VehicleImage?>(null, v.photoPath, v.modelPresetId, v.templateId) {
+    val state = produceState<VehicleImage?>(null, v.photoPath, v.modelPresetId, v.templateId, targetPx) {
         value = withContext(Dispatchers.IO) {
-            v.photoPath?.let { VehiclePhotos.load(it) }?.let { VehicleImage(it, own = true) }
-                ?: VehiclePhotos.sampleKey(ctx, v)?.let { VehiclePhotos.loadSample(ctx, it) }?.let { VehicleImage(it, own = false) }
+            v.photoPath?.let { VehiclePhotos.load(it, targetPx) }?.let { VehicleImage(it, own = true) }
+                ?: VehiclePhotos.sampleKey(ctx, v)?.let { VehiclePhotos.loadSample(ctx, it, targetPx) }?.let { VehicleImage(it, own = false) }
         }
     }
     return state.value
