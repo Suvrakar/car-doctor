@@ -42,5 +42,33 @@ service cloud.firestore {
       // The owner may delete their counters (account deletion); they can't be reset any other way.
       allow delete: if isOwner();
     }
+
+    // Approved vehicle models, readable by everyone; written only by the admin tool (Admin SDK).
+    match /models/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Models users suggest ("My model isn't listed"). Create-only, one document per user per model
+    // (a repeat counts as an update and is refused). The text is checked again here; the app has
+    // already run it through ModelGuard. Users may read and delete only their own suggestions.
+    match /model_submissions/{id} {
+      function s() { return request.resource.data; }
+      allow create: if request.auth != null
+        && s().keys().hasOnly(['templateId', 'brand', 'model', 'energy', 'uid', 'lang', 'status', 'created'])
+        && s().keys().hasAll(['templateId', 'brand', 'model', 'uid', 'status', 'created'])
+        && s().uid == request.auth.uid
+        && s().status == 'pending'
+        && s().created == request.time
+        && s().templateId is string && s().templateId.matches('^[a-z_]{2,20}$')
+        && s().brand is string && s().brand.size() >= 1 && s().brand.size() <= 30
+        && s().model is string && s().model.size() >= 1 && s().model.size() <= 40
+        && s().model.matches("^[\\p{L}\\p{N} .,+&()/'–-]+$")
+        && !s().model.lower().matches('.*(https?:|www[.]|@).*')
+        && (!('energy' in s()) || (s().energy is string && s().energy.size() <= 24))
+        && (!('lang' in s()) || (s().lang is string && s().lang.size() <= 5));
+      allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
   }
 }

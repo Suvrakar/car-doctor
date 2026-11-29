@@ -192,6 +192,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun io(block: suspend () -> Unit) { viewModelScope.launch { block() } }
     fun addVehicle(v: VehicleEntity, onDone: (Long) -> Unit) = viewModelScope.launch { onDone(repo.addVehicle(v)) }
+
+    /** Offer a typed-in model to the shared catalogue (reviewed before anyone else sees it). */
+    fun suggestModel(templateId: String, brand: String, model: String, energy: com.garidoctor.core.model.EnergyType?) =
+        g.appScope.launch { runCatching { g.community.suggest(templateId, brand, model, energy, g.registry.value, prefs.lang.value.code) } }
+    fun modelSuggested(templateId: String, brand: String?, model: String?) = g.community.wasSuggested(templateId, brand, model)
+    fun suggestionsLeftToday() = g.community.suggestionsLeftToday()
     fun updateVehicle(v: VehicleEntity) = io { repo.updateVehicle(v) }
     fun deleteVehicle(v: VehicleEntity) = io { repo.deleteVehicle(v); com.garidoctor.app.ui.screens.VehiclePhotos.delete(v.photoPath) }
     fun updateOdometer(id: Long, km: Int, source: String, onResult: (Boolean) -> Unit = {}) = viewModelScope.launch { onResult(repo.updateOdometer(id, km, source)) }

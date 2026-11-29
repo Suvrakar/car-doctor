@@ -43,6 +43,7 @@ class CloudBackup(private val context: Context) {
         // Children first (Firestore doesn't cascade), then the backup document, then the sign-in.
         db.collection("users").document(user.uid).collection("devices").get().await().documents.forEach { it.reference.delete().await() }
         db.collection("usage").document(user.uid).collection("days").get().await().documents.forEach { it.reference.delete().await() }
+        db.collection("model_submissions").whereEqualTo("uid", user.uid).get().await().documents.forEach { it.reference.delete().await() }
         db.collection("users").document(user.uid).delete().await()
         try { user.delete().await() }
         catch (e: com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) { throw RecentLoginRequired() }

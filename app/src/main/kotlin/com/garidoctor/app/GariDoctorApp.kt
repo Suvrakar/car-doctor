@@ -34,6 +34,9 @@ class GariDoctorApp : Application() {
     lateinit var backup: BackupManager; private set
     lateinit var cloud: CloudBackup; private set
     lateinit var ai: com.garidoctor.app.ai.AiService; private set
+    lateinit var community: com.garidoctor.app.remote.CommunityModels; private set
+    /** Curated Remote Config changes from the last fetch, re-applied whenever the registry is rebuilt. */
+    @Volatile private var applyRemote: ((TemplateRegistry) -> Unit)? = null
     private val _registry = MutableStateFlow(TemplateRegistry.empty())
     /** Vehicle templates and symptom trees; empty until [registryReady]. */
     val registry: StateFlow<TemplateRegistry> = _registry
@@ -62,10 +65,11 @@ class GariDoctorApp : Application() {
         remote = RemoteContent(this)
         billing = ProBilling(this, prefs)
         ai = com.garidoctor.app.ai.AiService(this, prefs, remote)
+        community = com.garidoctor.app.remote.CommunityModels(this)
 
         appScope.launch {
             // 1. What the first screen needs: templates and the chosen language's catalog.
-            _registry.value = TemplateRegistry.load(assetText)
+            _registry.value = buildRegistry()
             _ready.value = true
             runCatching { repository.linkCustomModels(_registry.value) }
             Translations.preload(prefs.lang.value)
@@ -80,12 +84,23 @@ class GariDoctorApp : Application() {
             delay(1500) // ads, billing and remote config are heavy; let the first screens settle
             withContext(Dispatchers.Main) {
                 billing.start()
-                remote.fetch { applyRemote -> appScope.launch {
-                    _registry.value = TemplateRegistry.load(assetText).also(applyRemote)
-                    runCatching { repository.linkCustomModels(_registry.value) } // new remote models may match typed-in ones
-                } }
+                remote.fetch { apply -> appScope.launch { applyRemote = apply; rebuildRegistry() } }
             }
+            // Community models: send queued suggestions, then pull newly approved models.
+            runCatching { community.flush() }
+            if (community.sync()) rebuildRegistry()
         }
+    }
+
+    /** Bundled templates, then approved community models, then curated Remote Config (which wins). */
+    private fun buildRegistry(): TemplateRegistry = TemplateRegistry.load(assetText).also { reg ->
+        community.applyCached(reg)
+        applyRemote?.invoke(reg)
+    }
+
+    private suspend fun rebuildRegistry() {
+        _registry.value = buildRegistry()
+        runCatching { repository.linkCustomModels(_registry.value) } // new models may match typed-in ones
     }
 
     private fun createChannels() {

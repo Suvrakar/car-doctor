@@ -1,0 +1,7 @@
+{
+  "name": "car-doctor-models-admin",
+  "private": true,
+  "type": "module",
+  "description": "Review user-suggested vehicle models (Firestore).",
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}

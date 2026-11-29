@@ -43,6 +43,7 @@ import com.garidoctor.app.ui.theme.AppSurface
 import com.garidoctor.app.ui.theme.Spacing
 import com.garidoctor.core.model.EnergyType
 import com.garidoctor.core.template.ModelPreset
+import com.garidoctor.core.template.ModelGuard
 import com.garidoctor.core.template.VehicleTemplate
 
 fun vehicleIcon(templateId: String): ImageVector = when (templateId) {
@@ -91,8 +92,16 @@ fun AddVehicleScreen(vm: MainViewModel, onBack: () -> Unit, onCreated: (Long) ->
             ) { s ->
                 when (s) {
                     0 -> TypeStep(st.registry.all, templateId) { templateId = it; modelId = null; step = if (st.registry.template(it)?.models.isNullOrEmpty()) 2 else 1 }
-                    1 -> if (tpl != null) ModelStep(tpl, modelId, onOther = { q -> modelId = null; typed = q; step = 2 }) { modelId = it; step = 2 }
-                    else -> if (tpl != null) DetailsStep(vm, tpl, modelId, typed, onCreated)
+                    1 -> if (tpl != null) {
+                        // Models this user typed in themselves: shown only on their phone until approved.
+                        val mine = remember(st.snapshot.vehicles, tpl.id) {
+                            st.snapshot.vehicles.filter { it.templateId == tpl.id && it.modelPresetId == null && !it.customModel.isNullOrBlank() }
+                                .map { it.customBrand.orEmpty() to it.customModel!! }.distinctBy { ModelGuard.key(it.first + it.second) }
+                        }
+                        ModelStep(tpl, modelId, mine, inReview = { b, m -> vm.modelSuggested(tpl.id, b, m) },
+                            onOther = { q -> modelId = null; typed = q; step = 2 }) { modelId = it; step = 2 }
+                    }
+                    else -> if (tpl != null) DetailsStep(vm, tpl, st.registry.all, modelId, typed, onCreated)
                 }
             }
         }
@@ -172,7 +181,7 @@ private fun simpleName(tpl: VehicleTemplate): String = when (tpl.id) {
 }
 
 @Composable
-private fun ModelStep(tpl: VehicleTemplate, selected: String?, onOther: (String) -> Unit, onPick: (String?) -> Unit) {
+private fun ModelStep(tpl: VehicleTemplate, selected: String?, mine: List<Pair<String, String>>, inReview: (String, String) -> Boolean, onOther: (String) -> Unit, onPick: (String?) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     // Labels are built once per type; filtering while typing is then a cheap string match.
     val all = remember(tpl) { tpl.models.map { it to "${it.brand} ${it.model}" } }
@@ -187,7 +196,25 @@ private fun ModelStep(tpl: VehicleTemplate, selected: String?, onOther: (String)
         OutlinedTextField(query, { query = it }, leadingIcon = { Icon(Icons.Default.Search, null) }, placeholder = { Text(t("Search brand or model", "ব্র্যান্ড বা মডেল খুঁজুন")) },
             singleLine = true, shape = CircleShape50, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter))
         // Lazy rows: only what's on screen is composed (cars alone have 200+ models).
+        val myMatches = remember(mine, q) { mine.filter { q.isEmpty() || "${it.first} ${it.second}".contains(q, ignoreCase = true) } }
+        val onlyHere = t("Only on this phone", "শুধু এই ফোনে")
+        val reviewing = t("In review · only on this phone until approved", "যাচাই চলছে · অনুমোদনের আগে শুধু এই ফোনে")
         LazyColumn(contentPadding = PaddingValues(Spacing.gutter, Spacing.s, Spacing.gutter, Spacing.xxl)) {
+            if (myMatches.isNotEmpty()) {
+                item(key = "mine-title") {
+                    Text(t("Added by you", "আপনার যোগ করা"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = Spacing.xs, bottom = Spacing.s))
+                }
+                itemsIndexed(myMatches, key = { _, it -> "mine:" + it.first + "|" + it.second }) { i, (b, m) ->
+                    Surface(color = container, shape = segment(i, myMatches.size)) {
+                        Column {
+                            if (i > 0) RowDivider()
+                            ActionRow(Icons.Default.PersonOutline, "$b $m".trim(), if (inReview(b, m)) reviewing else onlyHere, onClick = { onOther("$b $m".trim()) })
+                        }
+                    }
+                }
+                item(key = "mine-gap") { Gap(Spacing.l) }
+            }
             itemsIndexed(models, key = { _, it -> it.first.id }) { i, (m, label) ->
                 Surface(color = container, shape = segment(i, last + 1)) {
                     Column {
@@ -228,14 +255,19 @@ private fun segment(i: Int, count: Int): androidx.compose.ui.graphics.Shape {
 private val CircleShape50 = androidx.compose.foundation.shape.RoundedCornerShape(50)
 
 @Composable
-private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String?, typed: String, onCreated: (Long) -> Unit) {
+private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, catalogue: List<VehicleTemplate>, modelId: String?, typed: String, onCreated: (Long) -> Unit) {
     val preset = tpl.model(modelId)
     // "Not listed": split the search text into brand + model when the first word is a known brand.
-    val knownBrands = remember(tpl) { tpl.models.map { it.brand }.distinct() }
-    val typedBrand = knownBrands.firstOrNull { typed.startsWith(it, ignoreCase = true) && (typed.length == it.length || typed[it.length] == ' ') }
+    val knownBrands = remember(tpl, catalogue) { ModelGuard.suggestions(tpl.id, catalogue) }
+    val typedBrand = knownBrands.sortedByDescending { it.length }.firstOrNull { typed.startsWith(it, ignoreCase = true) && (typed.length == it.length || typed[it.length] == ' ') }
     var brand by rememberSaveable { mutableStateOf(typedBrand ?: "") }
     var model by rememberSaveable { mutableStateOf(typedBrand?.let { typed.drop(it.length).trim() } ?: typed) }
     val custom = preset == null && tpl.models.isNotEmpty()
+    // Typed-in models must look like a real vehicle before they can be saved (see ModelGuard).
+    val verdict = remember(brand, model, catalogue) { ModelGuard.check(tpl.id, brand, model, catalogue) }
+    val alreadyListed = remember(verdict) { if (verdict.ok) tpl.findModel(verdict.brand, verdict.model) else null }
+    val canSuggest = custom && verdict.ok && alreadyListed == null && remember { vm.suggestionsLeftToday() > 0 }
+    var suggest by rememberSaveable { mutableStateOf(true) }
     var nickname by rememberSaveable { mutableStateOf(preset?.model ?: model) }
     var reg by rememberSaveable { mutableStateOf("") }
     var odo by rememberSaveable { mutableStateOf("") }
@@ -252,11 +284,22 @@ private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.gutter).imePadding(), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         if (custom) {
-            OutlinedTextField(brand, { brand = it }, label = { Text(t("Brand", "ব্র্যান্ড")) }, placeholder = { Text(knownBrands.take(3).joinToString(", ")) },
-                singleLine = true, modifier = Modifier.fillMaxWidth())
+            val brandProblem = verdict.problem?.takeIf { brand.isNotBlank() && it in BRAND_PROBLEMS }
+            val modelProblem = verdict.problem?.takeIf { model.isNotBlank() && it !in BRAND_PROBLEMS }
+            BrandField(brand, { brand = it }, knownBrands, brandProblem?.let { guardMessage(it, tpl) })
             OutlinedTextField(model, { if (nickname.isBlank() || nickname == model) nickname = it; model = it }, label = { Text(t("Model", "মডেল")) },
-                supportingText = { Text(t("We'll use typical service intervals and switch to this model's own once it's in our list.", "সাধারণ সার্ভিস সময়সূচি ব্যবহার হবে; মডেলটি তালিকায় এলে এর নিজস্ব সময়সূচিতে বদলে যাবে।")) },
+                isError = modelProblem != null,
+                supportingText = { Text(modelProblem?.let { guardMessage(it, tpl) }
+                    ?: t("We'll use typical service intervals and switch to this model's own once it's in our list.", "সাধারণ সার্ভিস সময়সূচি ব্যবহার হবে; মডেলটি তালিকায় এলে এর নিজস্ব সময়সূচিতে বদলে যাবে।")) },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
+            if (canSuggest) Row(Modifier.fillMaxWidth().clickableItem { suggest = !suggest }, verticalAlignment = Alignment.Top) {
+                Checkbox(suggest, { suggest = it })
+                Column(Modifier.padding(top = 12.dp)) {
+                    Text(t("Suggest this model for everyone", "সবার জন্য এই মডেলটি প্রস্তাব করুন"), style = MaterialTheme.typography.bodyLarge)
+                    Text(t("We check it first. Until it's approved it shows only on your phone.", "আমরা আগে যাচাই করি। অনুমোদনের আগে এটি শুধু আপনার ফোনে দেখাবে।"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         OutlinedTextField(nickname, { nickname = it }, label = { Text(t("Nickname", "নাম")) }, placeholder = { Text(t("e.g. My Pulsar", "যেমন: আমার পালসার")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         NumberField(odo, { odo = it }, t("Current odometer (${distUnit()})", "বর্তমান ওডোমিটার (${distUnit()})"), supporting = t("Read it from the meter", "মিটার দেখে লিখুন"))
@@ -274,16 +317,17 @@ private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String
         if (tpl.fleetFriendly) OutlinedTextField(driver, { driver = it }, label = { Text(t("Driver name — optional", "চালকের নাম — ঐচ্ছিক")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Gap(Spacing.s)
         Button(
-            enabled = !saving && km != null && nickname.isNotBlank() && !oilError,
+            enabled = !saving && km != null && nickname.isNotBlank() && !oilError && (!custom || verdict.ok),
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             onClick = {
                 saving = true
                 // A typed model that is actually in the catalogue is linked right away.
-                val matched = if (custom) tpl.findModel(brand, model)?.id else null
+                val matched = if (custom) alreadyListed?.id else null
                 val v = VehicleEntity(templateId = tpl.id, modelPresetId = modelId ?: matched,
-                    customBrand = brand.trim().takeIf { custom && it.isNotEmpty() }, customModel = model.trim().takeIf { custom && it.isNotEmpty() }, nickname = nickname.trim(), registrationNo = reg.trim().ifBlank { null },
+                    customBrand = verdict.brand.takeIf { custom }, customModel = verdict.model.takeIf { custom }, nickname = nickname.trim(), registrationNo = reg.trim().ifBlank { null },
                     odometerKm = km!!, baselineKm = km, energyType = energy.name, createdAtEpochDay = today(),
                     driverName = driver.trim().ifBlank { null }, ratedRangeKm = range.toDoubleOrNull()?.let { region.toKm(it).toDouble() })
+                if (canSuggest && suggest) vm.suggestModel(tpl.id, verdict.brand, verdict.model, energy)
                 vm.addVehicle(v) { id ->
                     lastOil?.takeIf { it <= km && tpl.part("engine_oil") != null }?.let {
                         vm.addService(ServiceEntity(vehicleId = id, partId = "engine_oil", odometerKm = it, epochDay = today(), note = "initial"))
@@ -296,6 +340,45 @@ private fun DetailsStep(vm: MainViewModel, tpl: VehicleTemplate, modelId: String
             "যে পার্টসের সার্ভিস লগ নেই সেগুলো আজ থেকে গণনা হবে। আগের সার্ভিসগুলো পরের স্ক্রিনে লগ করতে পারবেন।"),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+private val BRAND_PROBLEMS = setOf(ModelGuard.Problem.BRAND_EMPTY, ModelGuard.Problem.BRAND_UNKNOWN, ModelGuard.Problem.BRAND_WRONG_TYPE)
+
+/** Brand box with matching makers listed underneath as you type. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BrandField(value: String, onChange: (String) -> Unit, brands: List<String>, error: String?) {
+    var open by remember { mutableStateOf(false) }
+    val q = ModelGuard.key(value)
+    val matches = remember(q, brands) {
+        if (q.isEmpty()) emptyList()
+        else brands.filter { ModelGuard.key(it).startsWith(q) }.plus(brands.filter { ModelGuard.key(it).contains(q) }).distinct()
+            .filter { ModelGuard.key(it) != q }.take(6)
+    }
+    ExposedDropdownMenuBox(expanded = open && matches.isNotEmpty(), onExpandedChange = { open = it }) {
+        OutlinedTextField(value, { onChange(it); open = true }, label = { Text(t("Brand", "ব্র্যান্ড")) },
+            // While matching makers are listed, the list is the hint; the error shows once nothing matches.
+            placeholder = { Text(brands.take(3).joinToString(", ")) }, isError = error != null && matches.isEmpty(),
+            supportingText = error?.takeIf { matches.isEmpty() }?.let { { Text(it) } }, singleLine = true,
+            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable))
+        ExposedDropdownMenu(expanded = open && matches.isNotEmpty(), onDismissRequest = { open = false }) {
+            matches.forEach { b -> DropdownMenuItem(text = { Text(b) }, onClick = { onChange(b); open = false }) }
+        }
+    }
+}
+
+@Composable
+private fun guardMessage(p: ModelGuard.Problem, tpl: VehicleTemplate): String = when (p) {
+    ModelGuard.Problem.BRAND_EMPTY -> t("Enter the brand", "ব্র্যান্ড লিখুন")
+    ModelGuard.Problem.BRAND_UNKNOWN -> t("We don't know this maker. Pick one from the list.", "এই নির্মাতাকে আমরা চিনি না। তালিকা থেকে বেছে নিন।")
+    ModelGuard.Problem.BRAND_WRONG_TYPE -> t("This maker doesn't build this kind of vehicle. Check the brand or go back and change the type.", "এই নির্মাতা এ ধরনের গাড়ি বানায় না। ব্র্যান্ড দেখুন বা ফিরে গিয়ে ধরন বদলান।")
+    ModelGuard.Problem.MODEL_EMPTY -> t("Enter the model", "মডেল লিখুন")
+    ModelGuard.Problem.TOO_LONG -> t("Too long: just the model name, up to ${ModelGuard.MAX_MODEL} characters", "খুব লম্বা: শুধু মডেলের নাম, সর্বোচ্চ ${ModelGuard.MAX_MODEL} অক্ষর")
+    ModelGuard.Problem.BAD_CHARACTERS -> t("Use letters, numbers and - . / ( ) only", "শুধু অক্ষর, সংখ্যা এবং - . / ( ) ব্যবহার করুন")
+    ModelGuard.Problem.CONTACT_OR_LINK -> t("No links, emails or phone numbers", "লিংক, ইমেইল বা ফোন নম্বর নয়")
+    ModelGuard.Problem.OFFENSIVE -> t("Please enter the real model name", "আসল মডেলের নাম লিখুন")
+    ModelGuard.Problem.NOT_A_MODEL -> t("That doesn't look like a model name, e.g. ", "এটি মডেলের নাম মনে হচ্ছে না, যেমন ") +
+        (tpl.models.firstOrNull()?.model ?: "Corolla")
 }
 
 /**

@@ -18,8 +18,10 @@ privacy policy).
 3. Firebase: enable App Check with Play Integrity; Firestore rules from `firestore.rules`.
 4. AdMob: create the app, link app-ads.txt, and in **Privacy & messaging** publish a **GDPR** message
    (European regulations) so the in-app consent form appears in the EEA/UK.
-5. Play Console in-app product `garidoctor_pro` (one-time).
-6. Bump `versionCode` for every upload.
+5. Firestore: deploy `firestore.rules` (adds `models` and `model_submissions`). Review suggested
+   models with `tools/models-admin` (`node models_admin.mjs list`, `approve <n>`, `reject <n>`).
+6. Play Console in-app product `garidoctor_pro` (one-time).
+7. Bump `versionCode` for every upload.
 
 Already handled in the app: target SDK 35, 16 KB-aligned native code, no background location, Bluetooth
 scan flagged `neverForLocation`, photo picker (no storage permission), camera via intent (no camera
@@ -54,7 +56,7 @@ EEA/UK (Google UMP), Ad privacy choices entry where required.
 | Personal info → Email address | Yes | No | Optional | Account management | Only if the user creates a cloud-backup account (Firebase Auth). |
 | Photos and videos → Photos | Yes | No | Optional | App functionality | Only when the user taps "Read with AI": sent to Google Gemini (Firebase AI Logic, service provider). Processed ephemerally: **Yes**. |
 | Files and docs | No | No | — | — | |
-| App activity → Other user-generated content | Yes | No | Optional | App functionality | Cloud backup text (vehicles, logs, papers) when the user turns on backup. |
+| App activity → Other user-generated content | Yes | No | Optional | App functionality | Cloud backup text (vehicles, logs, papers) when the user turns on backup; vehicle brand + model names the user chooses to suggest for the shared catalogue (with an anonymous ID). |
 | App info and performance | No | No | — | — | No crash reporting or analytics SDK. |
 | Device or other IDs | Yes | Yes | Required for free version | Advertising or marketing; App functionality | AdMob advertising ID (shared with Google for ads); Firebase installation ID / FCM token / anonymous Firebase ID for Remote Config, notifications and the AI daily limit. |
 | Financial info → Purchase history | No | No | — | — | Google Play Billing; the app only checks Pro status. |
