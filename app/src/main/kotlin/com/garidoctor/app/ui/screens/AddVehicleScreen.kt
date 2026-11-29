@@ -16,6 +16,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -172,32 +174,55 @@ private fun simpleName(tpl: VehicleTemplate): String = when (tpl.id) {
 @Composable
 private fun ModelStep(tpl: VehicleTemplate, selected: String?, onOther: (String) -> Unit, onPick: (String?) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val models: List<ModelPreset> = tpl.models.filter { query.isBlank() || "${it.brand} ${it.model}".contains(query.trim(), ignoreCase = true) }
+    // Labels are built once per type; filtering while typing is then a cheap string match.
+    val all = remember(tpl) { tpl.models.map { it to "${it.brand} ${it.model}" } }
+    val q = query.trim()
+    val models = remember(all, q) { if (q.isEmpty()) all else all.filter { it.second.contains(q, ignoreCase = true) } }
+    val electric = t("Electric", "ইলেকট্রিক")
+    val oilEvery = t("Oil every ", "তেল বদল প্রতি ")
+    val icon = vehicleIcon(tpl.id)
+    val container = MaterialTheme.colorScheme.surfaceContainer
+    val last = models.size // index of the trailing "not listed" row
     Column {
         OutlinedTextField(query, { query = it }, leadingIcon = { Icon(Icons.Default.Search, null) }, placeholder = { Text(t("Search brand or model", "ব্র্যান্ড বা মডেল খুঁজুন")) },
             singleLine = true, shape = CircleShape50, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.gutter))
+        // Lazy rows: only what's on screen is composed (cars alone have 200+ models).
         LazyColumn(contentPadding = PaddingValues(Spacing.gutter, Spacing.s, Spacing.gutter, Spacing.xxl)) {
-            item {
-                GroupCard {
-                    models.forEachIndexed { i, m ->
+            itemsIndexed(models, key = { _, it -> it.first.id }) { i, (m, label) ->
+                Surface(color = container, shape = segment(i, last + 1)) {
+                    Column {
                         if (i > 0) RowDivider()
-                        ActionRow(vehicleIcon(tpl.id), "${m.brand} ${m.model}",
-                            if (m.energyType == EnergyType.ELECTRIC_LITHIUM || m.energyType == EnergyType.ELECTRIC_LEAD_ACID) t("Electric", "ইলেকট্রিক")
-                            else m.overrides["engine_oil"]?.intervalKm?.let { t("Oil every ", "তেল বদল প্রতি ") + distInterval(it) },
+                        ActionRow(icon, label,
+                            if (m.energyType == EnergyType.ELECTRIC_LITHIUM || m.energyType == EnergyType.ELECTRIC_LEAD_ACID) electric
+                            else m.overrides["engine_oil"]?.intervalKm?.let { oilEvery + distInterval(it) },
                             trailing = { if (m.id == selected) Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) }, onClick = { onPick(m.id) })
                     }
-                    if (models.isNotEmpty()) RowDivider()
-                    val q = query.trim()
-                    if (q.isNotEmpty() && models.isEmpty())
-                        ActionRow(Icons.Default.Add, t("Add “$q”", "“$q” যোগ করুন"), t("Not in our list yet — we'll use typical intervals and link it when it's added", "এখনো তালিকায় নেই — সাধারণ সময়সূচি ব্যবহার হবে, যোগ হলে মিলিয়ে নেওয়া হবে"),
-                            onClick = { onOther(q) })
-                    else
-                        ActionRow(Icons.Default.MoreHoriz, t("My model isn't listed", "আমার মডেল তালিকায় নেই"), t("Type the brand and model on the next step", "পরের ধাপে ব্র্যান্ড ও মডেল লিখুন"),
-                            onClick = { onOther(q) })
+                }
+            }
+            item(key = "other") {
+                Surface(color = container, shape = segment(last, last + 1)) {
+                    Column {
+                        if (last > 0) RowDivider()
+                        if (q.isNotEmpty() && models.isEmpty())
+                            ActionRow(Icons.Default.Add, t("Add “$q”", "“$q” যোগ করুন"), t("Not in our list yet — we'll use typical intervals and link it when it's added", "এখনো তালিকায় নেই — সাধারণ সময়সূচি ব্যবহার হবে, যোগ হলে মিলিয়ে নেওয়া হবে"),
+                                onClick = { onOther(q) })
+                        else
+                            ActionRow(Icons.Default.MoreHoriz, t("My model isn't listed", "আমার মডেল তালিকায় নেই"), t("Type the brand and model on the next step", "পরের ধাপে ব্র্যান্ড ও মডেল লিখুন"),
+                                onClick = { onOther(q) })
+                    }
                 }
             }
         }
     }
+}
+
+/** Rounded only at the top of the first row and the bottom of the last, so lazy rows read as one card. */
+private fun segment(i: Int, count: Int): androidx.compose.ui.graphics.Shape {
+    val r = 24.dp; val z = 0.dp
+    return androidx.compose.foundation.shape.RoundedCornerShape(
+        topStart = if (i == 0) r else z, topEnd = if (i == 0) r else z,
+        bottomStart = if (i == count - 1) r else z, bottomEnd = if (i == count - 1) r else z,
+    )
 }
 
 private val CircleShape50 = androidx.compose.foundation.shape.RoundedCornerShape(50)
