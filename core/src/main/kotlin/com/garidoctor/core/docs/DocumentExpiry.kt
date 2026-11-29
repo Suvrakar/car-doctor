@@ -22,9 +22,17 @@ object DocumentExpiry {
         return DocumentStatus(doc, left, state)
     }
 
-    /** True if today is a reminder day for this doc (or it is expired: remind weekly). */
+    /**
+     * True if today is a reminder day for this doc: 30/15/7/3/1 days before and on the day; once it has
+     * expired, every day for the first week (fines start now), then every 3 days until it's renewed.
+     */
     fun shouldRemind(doc: VehicleDocument, todayEpochDay: Long): Boolean {
         val left = doc.expiryEpochDay - todayEpochDay
-        return left in REMINDER_DAYS || (left < 0 && (-left) % 7 == 0L)
+        val over = -left
+        return left in REMINDER_DAYS || (over in 1..7) || (over > 7 && (over - 7) % 3 == 0L)
     }
+
+    /** Papers worth flagging in the app right now: expired, or expiring within a week. */
+    fun needsAction(doc: VehicleDocument, todayEpochDay: Long): Boolean =
+        status(doc, todayEpochDay).state.let { it == ExpiryState.EXPIRED || it == ExpiryState.EXPIRING_7 }
 }

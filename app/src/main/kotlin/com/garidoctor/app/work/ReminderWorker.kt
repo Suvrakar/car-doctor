@@ -56,13 +56,21 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             rec.documents.filter { DocumentExpiry.shouldRemind(it, day) }.forEach { d ->
                 val st = DocumentExpiry.status(d, day)
                 val name = d.type.label.get(lang)
-                val title = "${ve.nickname}: $name"
+                val title = if (st.daysLeft < 0) lang.pick("$name expired · ${ve.nickname}", "$name মেয়াদোত্তীর্ণ · ${ve.nickname}") else "${ve.nickname}: $name"
                 val body = when {
-                    st.daysLeft < 0 -> lang.pick("Expired ${-st.daysLeft} days ago. Renew to avoid fines.", "মেয়াদ ${-st.daysLeft} দিন আগে শেষ। জরিমানা এড়াতে নবায়ন করুন।")
-                    st.daysLeft == 0L -> lang.pick("Expires today!", "আজ মেয়াদ শেষ!")
+                    st.daysLeft == -1L -> lang.pick("Expired yesterday. Renew it to avoid fines.", "গতকাল মেয়াদ শেষ হয়েছে। জরিমানা এড়াতে নবায়ন করুন।")
+                    st.daysLeft < 0 -> lang.pick("Expired ${-st.daysLeft} days ago. Renew it to avoid fines.", "মেয়াদ ${-st.daysLeft} দিন আগে শেষ। জরিমানা এড়াতে নবায়ন করুন।")
+                    st.daysLeft == 0L -> lang.pick("Expires today. Renew it now.", "আজ মেয়াদ শেষ। এখনই নবায়ন করুন।")
+                    st.daysLeft == 1L -> lang.pick("Expires tomorrow.", "আগামীকাল মেয়াদ শেষ।")
                     else -> lang.pick("Expires in ${st.daysLeft} days.", "${st.daysLeft} দিনে মেয়াদ শেষ হবে।")
                 }
-                notify(GariDoctorApp.CH_PAPERS, nid++, title, body, ve.id)
+                // Expired or due within a week: urgent heads-up with a Renew button. One notification
+                // per vehicle and paper, replaced by the next reminder rather than stacked.
+                com.garidoctor.app.notify.Notifier.post(applicationContext, GariDoctorApp.CH_PAPERS, title, body, kind = "reminder",
+                    route = "docs", vehicleId = ve.id,
+                    style = when { st.daysLeft < 0 -> com.garidoctor.app.notify.Notifier.Style.URGENT; st.daysLeft <= 7 -> com.garidoctor.app.notify.Notifier.Style.WARNING; else -> com.garidoctor.app.notify.Notifier.Style.NORMAL },
+                    key = "paper:${ve.id}:${d.type}", action = lang.pick("Renew", "নবায়ন"))
+                nid++
             }
             FuelAnalyzer.alert(c.fuel.trend, VehicleDoctor.isElectric(rec.vehicle.energyType))?.let { a ->
                 // Weekly at most.
@@ -83,9 +91,20 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     companion object {
+        /** Once a day at about 9 AM local time, when people can act on it. */
         fun schedule(ctx: Context) {
-            val req = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS).build()
-            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("daily-reminders", ExistingPeriodicWorkPolicy.KEEP, req)
+            // Calendar rather than java.time: minSdk 24 has no java.time without desugaring.
+            val now = System.currentTimeMillis()
+            val next = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.HOUR_OF_DAY, 9); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+                if (timeInMillis <= now) add(java.util.Calendar.DAY_OF_YEAR, 1)
+            }.timeInMillis
+            val req = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
+                .setInitialDelay(next - now, TimeUnit.MILLISECONDS)
+                .build()
+            val wm = WorkManager.getInstance(ctx)
+            wm.cancelUniqueWork("daily-reminders") // the old job ran at whatever hour it was first scheduled
+            wm.enqueueUniquePeriodicWork("daily-reminders-9am", ExistingPeriodicWorkPolicy.KEEP, req)
         }
     }
 }

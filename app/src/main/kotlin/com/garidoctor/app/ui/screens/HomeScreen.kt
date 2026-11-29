@@ -32,6 +32,8 @@ import com.garidoctor.app.ui.theme.AppSurface
 import com.garidoctor.app.ui.theme.Spacing
 import com.garidoctor.app.ui.theme.Tone
 import com.garidoctor.app.ui.theme.tone
+import com.garidoctor.app.ui.theme.onContainer
+import com.garidoctor.app.ui.theme.container
 import com.garidoctor.core.Checkup
 import com.garidoctor.core.VehicleRecords
 import com.garidoctor.core.docs.DocumentExpiry
@@ -121,6 +123,14 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
         val shownVehicles = remember(st.snapshot.vehicles, active) { st.snapshot.vehicles.filter { active == null || it.templateId == active } }
         // Two or more vehicles: one compact line each, most urgent first (big cards don't scale to a fleet).
         val compact = st.snapshot.vehicles.size >= 2
+        // Papers that have expired or expire within a week, most overdue first.
+        val papersDue = remember(st.snapshot) {
+            val day = today()
+            st.snapshot.vehicles.flatMap { v -> st.snapshot.records[v.id]?.documents.orEmpty()
+                .filter { DocumentExpiry.needsAction(it, day) }.map { v to DocumentExpiry.status(it, day) } }
+                .sortedBy { it.second.daysLeft }
+        }
+        var bannerDay by remember { mutableLongStateOf(vm.prefs.papersBannerDismissedDay) }
         var statusFilter by rememberSaveable { mutableStateOf<GarageStatus?>(null) }
         var query by rememberSaveable { mutableStateOf("") }
         val entries = garageEntries(shownVehicles, st, tasks)
@@ -151,6 +161,10 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
                         style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            if (papersDue.isNotEmpty() && bannerDay != today()) item(key = "papers") {
+                PapersBanner(papersDue, multi = st.snapshot.vehicles.size > 1, onRenew = { onNav("docs/$it") },
+                    onDismiss = { vm.prefs.papersBannerDismissedDay = today(); bannerDay = today() })
             }
             if (compact) item(key = "summary") { GarageSummary(counts, statusFilter) { statusFilter = it } }
             // Type filter appears once the garage holds more than one kind of vehicle.
@@ -211,6 +225,42 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
 }
 
 private const val SEARCH_FROM = 5
+
+/** Red (expired) or amber (this week) banner at the top of Home, so a lapsed paper can't be missed. */
+@Composable
+private fun PapersBanner(due: List<Pair<VehicleEntity, com.garidoctor.core.docs.DocumentStatus>>, multi: Boolean, onRenew: (Long) -> Unit, onDismiss: () -> Unit) {
+    val (v, first) = due.first()
+    val expired = due.any { it.second.daysLeft < 0 }
+    val tone = if (expired) Tone.BAD else Tone.WARN
+    val name = first.doc.type.label.tr()
+    val title = when {
+        due.size > 1 && expired -> t("${due.size} papers need renewing", "${n(due.size)}টি কাগজ নবায়ন করতে হবে")
+        due.size > 1 -> t("${due.size} papers expire this week", "এই সপ্তাহে ${n(due.size)}টি কাগজের মেয়াদ শেষ")
+        first.daysLeft < 0 -> t("$name expired", "$name এর মেয়াদ শেষ")
+        first.daysLeft == 0L -> t("$name expires today", "আজ $name এর মেয়াদ শেষ")
+        else -> t("$name expires in ${first.daysLeft} days", "${n(first.daysLeft)} দিনে $name এর মেয়াদ শেষ")
+    }
+    val names = due.take(3).map { (dv, ds) -> (if (multi) "${dv.nickname}: " else "") + ds.doc.type.label.tr() } // map is inline: tr() allowed
+    val body = if (due.size > 1) names.joinToString(" · ") +
+            (if (due.size > 3) t(" and ${due.size - 3} more", " এবং আরও ${n(due.size - 3)}টি") else "")
+        else (if (multi) "${v.nickname} · " else "") + (if (first.daysLeft < 0) t("Expired ${-first.daysLeft} day(s) ago. Driving without it can mean a fine.",
+            "${n(-first.daysLeft)} দিন আগে মেয়াদ শেষ। এটি ছাড়া চালালে জরিমানা হতে পারে।") else t("Renew it before it lapses.", "মেয়াদ শেষের আগে নবায়ন করুন।"))
+    Surface(color = tone.container(), shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = Spacing.l, top = Spacing.m, bottom = Spacing.s, end = Spacing.xs), verticalAlignment = Alignment.Top) {
+            Icon(if (expired) Icons.Default.Error else Icons.Default.Warning, null, tint = tone.onContainer(), modifier = Modifier.padding(top = 2.dp))
+            Spacer(Modifier.width(Spacing.m))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = tone.onContainer())
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = tone.onContainer())
+                TextButton(onClick = { onRenew(v.id) }, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    Text(if (due.size > 1 && due.map { it.first.id }.distinct().size > 1) t("Review papers", "কাগজ দেখুন") else t("Renew", "নবায়ন করুন"),
+                        color = tone.onContainer(), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                }
+            }
+            IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, t("Hide for today", "আজকের জন্য লুকান"), tint = tone.onContainer()) }
+        }
+    }
+}
 
 /** Status, subtitle and one-line summary per vehicle, most urgent first. */
 @Composable

@@ -100,6 +100,11 @@ class Prefs(context: Context) {
         get() = sp.getLong("last_vehicle", -1L)
         set(v) { sp.edit().putLong("last_vehicle", v).apply() }
 
+    /** Day the Home "papers to renew" banner was dismissed; it comes back the next day. */
+    var papersBannerDismissedDay: Long
+        get() = sp.getLong("papers_banner_day", -1)
+        set(v) { sp.edit().putLong("papers_banner_day", v).apply() }
+
     var lastNotifiedDay: Long
         get() = sp.getLong("last_notified_day", 0)
         set(v) { sp.edit().putLong("last_notified_day", v).apply() }

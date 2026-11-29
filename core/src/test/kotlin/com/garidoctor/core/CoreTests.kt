@@ -185,6 +185,19 @@ class DocTests {
         assertTrue(DocumentExpiry.shouldRemind(VehicleDocument(DocumentType.INSURANCE, 130), 100))
         assertFalse(DocumentExpiry.shouldRemind(VehicleDocument(DocumentType.INSURANCE, 131), 100))
     }
+
+    @Test fun expiredPapersRemindDailyForAWeekThenEveryThreeDays() {
+        val doc = VehicleDocument(DocumentType.INSURANCE, 100) // expires on day 100
+        val remindDays = (95..125L).filter { DocumentExpiry.shouldRemind(doc, it) }
+        assertEquals(listOf(97L, 99L, 100L) + (101L..107L) + listOf(110L, 113L, 116L, 119L, 122L, 125L), remindDays)
+    }
+
+    @Test fun needsActionIsExpiredOrWithinAWeek() {
+        val doc = VehicleDocument(DocumentType.FITNESS, 100)
+        assertTrue(DocumentExpiry.needsAction(doc, 101))
+        assertTrue(DocumentExpiry.needsAction(doc, 93))
+        assertFalse(DocumentExpiry.needsAction(doc, 92))
+    }
 }
 
 class SymptomTests {
