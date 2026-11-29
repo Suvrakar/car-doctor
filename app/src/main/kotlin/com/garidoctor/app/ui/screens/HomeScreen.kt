@@ -147,7 +147,7 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
             contentPadding = PaddingValues(start = Spacing.gutter, end = Spacing.gutter, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
-            item(key = "here") { HereLine { onNav("garages") } }
+            item(key = "here") { HereLine { onNav("pick-location") } }
             item {
                 val open = if (compact) counts[GarageStatus.ATTENTION] ?: 0 else tasks.size
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -228,8 +228,9 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
 private const val SEARCH_FROM = 5
 
 /**
- * "📍 Gulshan, Dhaka · 🇧🇩 Bangladesh" under the title. The area needs location permission (it uses the
- * last known position, no GPS); without it, just the country the app is set to. Tapping opens Nearby.
+ * "📍 Gulshan, Dhaka · 🇧🇩 Bangladesh" under the title. Shows the saved name at once, then refines it with
+ * a fresh location fix; a spot the user pinned on the map wins over GPS. Without location permission,
+ * just the country the app is set to. Tapping opens the map to set the exact location.
  */
 @Composable
 private fun HereLine(onClick: () -> Unit) {
@@ -238,8 +239,24 @@ private fun HereLine(onClick: () -> Unit) {
     val region = LocalRegion.current
     val granted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
         android.content.pm.PackageManager.PERMISSION_GRANTED
-    val here by produceState<com.garidoctor.app.util.Nearby.Place?>(null, granted, lang) {
-        if (granted) value = com.garidoctor.app.util.Nearby.here(ctx, english = lang.code != "bn")
+    // Re-read when coming back to Home (e.g. from the map picker).
+    var resumes by remember { mutableIntStateOf(0) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumes++ }
+        lifecycle.addObserver(obs); onDispose { lifecycle.removeObserver(obs) }
+    }
+    val pinned = remember(resumes) { com.garidoctor.app.util.Nearby.pinned(ctx) }
+    val english = lang.code != "bn"
+    val here by produceState<com.garidoctor.app.util.Nearby.Place?>(null, granted, lang, resumes) {
+        val n = com.garidoctor.app.util.Nearby
+        if (pinned != null) { value = n.here(ctx, english, pinned); return@produceState }
+        if (!granted) return@produceState
+        value = n.here(ctx, english) // saved / last known: instant
+        com.garidoctor.app.util.currentLocation(ctx)?.let { l -> // fresh fix: correct
+            n.rememberPosition(ctx, l.latitude, l.longitude)
+            n.here(ctx, english, l.latitude to l.longitude)?.let { value = it }
+        }
     }
     val cc = here?.countryCode ?: region.country
     val country = java.util.Locale("", cc).getDisplayCountry(java.util.Locale(lang.code))
@@ -247,9 +264,12 @@ private fun HereLine(onClick: () -> Unit) {
     val text = listOfNotNull(here?.area, listOfNotNull(flag, country).joinToString(" ")).joinToString(" · ")
     Row(Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Default.LocationOn, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(if (pinned != null) Icons.Default.PushPin else Icons.Default.LocationOn, if (pinned != null) t("Pinned location", "পিন করা লোকেশন") else null,
+            Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false))
+        Icon(Icons.Default.ArrowDropDown, t("Change location", "লোকেশন বদলান"), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

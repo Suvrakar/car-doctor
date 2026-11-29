@@ -161,7 +161,8 @@ private fun AppNav(vm: MainViewModel, startVehicle: Long, shortcut: String?) {
         popExitTransition = { if (lite) ExitTransition.None else fadeOut(tween(140)) + slideOutHorizontally(tween(200)) { it / 12 } },
     ) {
         composable("home") { HomeScreen(vm, onOpen = { nav.navigate("vehicle/$it") }, onAdd = { nav.navigate("add") }, onNav = { nav.navigate(it) }, bottomBar = { bar(Tab.GARAGE) }) }
-        composable("mechanics") { GaragesScreen(vm, null, bottomBar = { bar(Tab.MECHANICS) }) }
+        composable("mechanics") { GaragesScreen(vm, null, onPickLocation = { nav.navigate("pick-location") }, bottomBar = { bar(Tab.MECHANICS) }) }
+        composable("pick-location") { LocationPickerScreen(back) }
         composable("settings") { SettingsScreen(vm, null, bottomBar = { bar(Tab.SETTINGS) }) }
         composable("add") { AddVehicleScreen(vm, onBack = back, onCreated = { id -> nav.popBackStack(); nav.navigate("vehicle/$id") }) }
         composable("vehicle/{id}?action={action}", listOf(navArgument("id") { type = NavType.LongType }, navArgument("action") { type = NavType.StringType; nullable = true; defaultValue = null })) {
@@ -175,7 +176,7 @@ private fun AppNav(vm: MainViewModel, startVehicle: Long, shortcut: String?) {
         composable("checks/{id}", idArg) { ChecksScreen(vm, it.arguments!!.getLong("id"), back) }
         composable("obd/{id}", idArg) { ObdScreen(vm, it.arguments!!.getLong("id"), back) }
         composable("odometer/{id}", idArg) { OdometerScreen(vm, it.arguments!!.getLong("id"), back) }
-        composable("garages") { GaragesScreen(vm, back) }
+        composable("garages") { GaragesScreen(vm, back, onPickLocation = { nav.navigate("pick-location") }) }
         composable("inbox") { InboxScreen(vm, back) }
     }
     InAppBanner(vm)

@@ -60,7 +60,7 @@ private data class PlaceDetails(
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composable () -> Unit = {}) {
+fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, onPickLocation: () -> Unit = {}, bottomBar: @Composable () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val saved by vm.savedPlaces.collectAsStateWithLifecycle()
@@ -85,8 +85,18 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
     fun dist(lat: Double?, lng: Double?) = here?.let { h -> if (lat != null && lng != null) Garages.distanceKm(h.latitude, h.longitude, lat, lng) else null }
     fun refresh() { scope.launch { locating = true; currentLocation(ctx)?.let { here = it }; locating = false; retry++ } }
 
-    LaunchedEffect(hasLoc) {
-        if (!hasLoc) return@LaunchedEffect
+    // A spot pinned on the map replaces GPS (re-read when returning from the picker).
+    var resumes by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumes++ }
+        lifecycleOwner.lifecycle.addObserver(obs); onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+    val pinned = remember(resumes) { Nearby.pinned(ctx) }
+    LaunchedEffect(pinned) { pinned?.let { (la, lo) -> here = Location("pinned").apply { latitude = la; longitude = lo } } }
+
+    LaunchedEffect(hasLoc, pinned) {
+        if (!hasLoc || pinned != null) return@LaunchedEffect
         // Start at once from what we already know (the phone's last fix, or where the user last searched),
         // then refine with a fresh fix.
         here = Places.lastLocation(ctx) ?: Nearby.lastPosition(ctx)?.let { (la, lo) -> Location("saved").apply { latitude = la; longitude = lo } }
@@ -94,10 +104,10 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
     }
     // Live position while this screen is visible (stops in the background): distances and order follow
     // the user for free; a new search only happens when they reach a new ~1 km area (see searchCell).
-    val live by remember(hasLoc) { if (hasLoc) com.garidoctor.app.util.locationUpdates(ctx) else kotlinx.coroutines.flow.emptyFlow() }
+    val live by remember(hasLoc, pinned) { if (hasLoc && pinned == null) com.garidoctor.app.util.locationUpdates(ctx) else kotlinx.coroutines.flow.emptyFlow() }
         .collectAsStateWithLifecycle(initialValue = null)
-    LaunchedEffect(live) { live?.let { here = it; Nearby.rememberPosition(ctx, it.latitude, it.longitude) } }
-    val moving = live?.travelling() == true
+    LaunchedEffect(live) { if (pinned == null) live?.let { here = it; Nearby.rememberPosition(ctx, it.latitude, it.longitude) } }
+    val moving = pinned == null && live?.travelling() == true
     // The area searched last; a new search waits until the user is ~800 m from it and 20 s have passed.
     var searchAt by remember { mutableStateOf<Location?>(null) }
     var searchedAtMs by remember { mutableLongStateOf(0L) }
@@ -148,8 +158,8 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
             stickyHeader {
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.fillMaxWidth().padding(bottom = Spacing.s)) {
-                        if (hasLoc) Row(Modifier.fillMaxWidth().padding(start = Spacing.gutter, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.NearMe, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        if (hasLoc || pinned != null) Row(Modifier.fillMaxWidth().padding(start = Spacing.gutter, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (pinned != null) Icons.Default.PushPin else Icons.Default.NearMe, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(6.dp))
                             Text(when {
                                 here == null -> t("Finding your location…", "আপনার লোকেশন খোঁজা হচ্ছে…")
@@ -157,7 +167,10 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
                                 area != null -> area!!
                                 else -> t("Around you", "আপনার আশেপাশে")
                             }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            TextButton(onClick = ::refresh, enabled = !locating) { Text(if (locating) t("Updating…", "আপডেট হচ্ছে…") else t("Update", "আপডেট")) }
+                            if (pinned == null) IconButton(onClick = ::refresh, enabled = !locating) {
+                                if (locating) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Default.Refresh, t("Update", "আপডেট"))
+                            }
+                            TextButton(onClick = onPickLocation) { Text(t("Change", "বদলান")) }
                         }
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.gutter), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                             PlaceKind.searchable.forEach { k ->
@@ -188,7 +201,7 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
             // ── Results ──
             item { GroupLabel(t("${kind.label.en} near you", "কাছের ${kind.label.bn}")) }
             when {
-                !hasLoc -> item {
+                !hasLoc && pinned == null -> item {
                     ListGroup {
                         Column(Modifier.fillMaxWidth().padding(Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                             IconBadge(Icons.Default.NearMe, Tone.NEUTRAL, 48.dp)
@@ -196,6 +209,7 @@ fun GaragesScreen(vm: MainViewModel, onBack: (() -> Unit)?, bottomBar: @Composab
                             Text(t("Your location is used only for this search.", "লোকেশন শুধু এই খোঁজার জন্য ব্যবহার হয়।"),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Button(onClick = ::askLocation) { Text(t("Use my location", "আমার লোকেশন ব্যবহার করুন")) }
+                            TextButton(onClick = onPickLocation) { Text(t("Choose on map instead", "বরং ম্যাপে বেছে নিন")) }
                         }
                     }
                 }

@@ -120,6 +120,7 @@ dependencies {
     implementation(libs.firebase.config)
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation(libs.osmdroid) // OpenStreetMap map for picking an exact location (free, no API key)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.ai)
     implementation(libs.firebase.appcheck.playintegrity)

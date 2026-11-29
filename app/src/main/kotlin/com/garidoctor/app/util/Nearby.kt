@@ -113,6 +113,16 @@ object Nearby {
     fun rememberPosition(context: Context, lat: Double, lng: Double) =
         context.getSharedPreferences("nearby", Context.MODE_PRIVATE).edit().putFloat("lat", lat.toFloat()).putFloat("lng", lng.toFloat()).apply()
 
+    // ── A location the user pinned on the map: used instead of GPS until they switch back ──
+    fun pinned(context: Context): Pair<Double, Double>? = context.getSharedPreferences("nearby", Context.MODE_PRIVATE).let { sp ->
+        if (sp.contains("pin_lat")) sp.getFloat("pin_lat", 0f).toDouble() to sp.getFloat("pin_lng", 0f).toDouble() else null
+    }
+    fun setPinned(context: Context, lat: Double, lng: Double) {
+        context.getSharedPreferences("nearby", Context.MODE_PRIVATE).edit().putFloat("pin_lat", lat.toFloat()).putFloat("pin_lng", lng.toFloat()).apply()
+        rememberPosition(context, lat, lng)
+    }
+    fun clearPinned(context: Context) = context.getSharedPreferences("nearby", Context.MODE_PRIVATE).edit().remove("pin_lat").remove("pin_lng").apply()
+
     fun lastPosition(context: Context): Pair<Double, Double>? = context.getSharedPreferences("nearby", Context.MODE_PRIVATE).let { sp ->
         if (sp.contains("lat")) sp.getFloat("lat", 0f).toDouble() to sp.getFloat("lng", 0f).toDouble() else null
     }
@@ -197,13 +207,13 @@ object Nearby {
 
     /**
      * Where the user is, for the Home header. Uses the phone's last known location (no GPS fix) and
-     * asks Photon only when the user has moved to a new ~1 km cell; otherwise answers from the cache.
+     * asks Photon only when the user has moved to a new ~100 m cell; otherwise answers from the cache.
      * Null without location permission or any known position.
      */
-    suspend fun here(context: Context, english: Boolean): Place? {
-        val loc = com.garidoctor.app.util.Places.lastLocation(context)?.let { it.latitude to it.longitude } ?: lastPosition(context) ?: return null
+    suspend fun here(context: Context, english: Boolean, at: Pair<Double, Double>? = null): Place? {
+        val loc = at ?: pinned(context) ?: com.garidoctor.app.util.Places.lastLocation(context)?.let { it.latitude to it.longitude } ?: lastPosition(context) ?: return null
         val sp = context.getSharedPreferences("nearby", Context.MODE_PRIVATE)
-        val cell = "%.2f,%.2f,%b".format(java.util.Locale.US, loc.first, loc.second, english)
+        val cell = "%.3f,%.3f,%b".format(java.util.Locale.US, loc.first, loc.second, english)
         if (sp.getString("here_cell", null) == cell) return Place(sp.getString("here_area", null), sp.getString("here_cc", null))
         val p = place(loc.first, loc.second, english) ?: return sp.getString("here_area", null)?.let { Place(it, sp.getString("here_cc", null)) }
         sp.edit().putString("here_cell", cell).putString("here_area", p.area).putString("here_cc", p.countryCode).apply()
