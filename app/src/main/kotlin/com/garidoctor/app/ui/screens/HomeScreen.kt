@@ -147,6 +147,7 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
             contentPadding = PaddingValues(start = Spacing.gutter, end = Spacing.gutter, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
+            item(key = "here") { HereLine { onNav("garages") } }
             item {
                 val open = if (compact) counts[GarageStatus.ATTENTION] ?: 0 else tasks.size
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -225,6 +226,32 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Long) -> Unit, onAdd: () -> Unit, onN
 }
 
 private const val SEARCH_FROM = 5
+
+/**
+ * "📍 Gulshan, Dhaka · 🇧🇩 Bangladesh" under the title. The area needs location permission (it uses the
+ * last known position, no GPS); without it, just the country the app is set to. Tapping opens Nearby.
+ */
+@Composable
+private fun HereLine(onClick: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val lang = LocalLang.current
+    val region = LocalRegion.current
+    val granted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+    val here by produceState<com.garidoctor.app.util.Nearby.Place?>(null, granted, lang) {
+        if (granted) value = com.garidoctor.app.util.Nearby.here(ctx, english = lang.code != "bn")
+    }
+    val cc = here?.countryCode ?: region.country
+    val country = java.util.Locale("", cc).getDisplayCountry(java.util.Locale(lang.code))
+    val flag = cc.takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } }?.let { c -> String(Character.toChars(0x1F1E6 + (c[0] - 'A'))) + String(Character.toChars(0x1F1E6 + (c[1] - 'A'))) }
+    val text = listOfNotNull(here?.area, listOfNotNull(flag, country).joinToString(" ")).joinToString(" · ")
+    Row(Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Default.LocationOn, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 
 /** Red (expired) or amber (this week) banner at the top of Home, so a lapsed paper can't be missed. */
 @Composable

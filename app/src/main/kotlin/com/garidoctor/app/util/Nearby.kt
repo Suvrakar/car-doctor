@@ -178,13 +178,36 @@ object Nearby {
     }
 
     /** "Gulshan 2, Dhaka": the neighbourhood around a point, for the header. Null if offline. */
-    suspend fun areaName(lat: Double, lng: Double, english: Boolean): String? = withContext(Dispatchers.IO) {
+    suspend fun areaName(lat: Double, lng: Double, english: Boolean): String? = place(lat, lng, english)?.area
+
+    /** Area name ("Gulshan, Dhaka") and ISO country code ("BD") for a point; location rounded to ~100 m. */
+    class Place(val area: String?, val countryCode: String?)
+
+    suspend fun place(lat: Double, lng: Double, english: Boolean): Place? = withContext(Dispatchers.IO) {
         runCatching {
             val la = "%.3f".format(java.util.Locale.US, lat); val lo = "%.3f".format(java.util.Locale.US, lng)
             val p = JSONObject(get("https://photon.komoot.io/reverse?lat=$la&lon=$lo&limit=1" + if (english) "&lang=en" else "", 8000))
                 .getJSONArray("features").getJSONObject(0).getJSONObject("properties")
-            listOf("locality", "district", "city", "county").mapNotNull { k -> p.optString(k).takeIf { it.isNotBlank() } }.distinct().take(2).joinToString(", ").ifBlank { null }
+            Place(
+                listOf("locality", "district", "city", "county").mapNotNull { k -> p.optString(k).takeIf { it.isNotBlank() } }.distinct().take(2).joinToString(", ").ifBlank { null },
+                p.optString("countrycode").takeIf { it.length == 2 }?.uppercase(),
+            )
         }.getOrNull()
+    }
+
+    /**
+     * Where the user is, for the Home header. Uses the phone's last known location (no GPS fix) and
+     * asks Photon only when the user has moved to a new ~1 km cell; otherwise answers from the cache.
+     * Null without location permission or any known position.
+     */
+    suspend fun here(context: Context, english: Boolean): Place? {
+        val loc = com.garidoctor.app.util.Places.lastLocation(context)?.let { it.latitude to it.longitude } ?: lastPosition(context) ?: return null
+        val sp = context.getSharedPreferences("nearby", Context.MODE_PRIVATE)
+        val cell = "%.2f,%.2f,%b".format(java.util.Locale.US, loc.first, loc.second, english)
+        if (sp.getString("here_cell", null) == cell) return Place(sp.getString("here_area", null), sp.getString("here_cc", null))
+        val p = place(loc.first, loc.second, english) ?: return sp.getString("here_area", null)?.let { Place(it, sp.getString("here_cc", null)) }
+        sp.edit().putString("here_cell", cell).putString("here_area", p.area).putString("here_cc", p.countryCode).apply()
+        return p
     }
 
     /** Opens Google Maps (app or web) searching [kind] around the user: Google's own data, free. */
