@@ -29,18 +29,42 @@ private fun digits(s: String, lang: Lang) = if (lang == Lang.BN) Bn.digits(s) el
 @Composable @ReadOnlyComposable
 fun money(v: Number, decimals: Int = 0): String {
     val r = LocalRegion.current; val lang = LocalLang.current
-    val f = java.text.NumberFormat.getCurrencyInstance(java.util.Locale(if (lang == Lang.BN) "en" else lang.code, r.country))
+    val locale = java.util.Locale(if (lang == Lang.BN) "en" else lang.code, r.country)
+    val f = java.text.NumberFormat.getCurrencyInstance(locale)
     runCatching { f.currency = java.util.Currency.getInstance(r.currency) }
     f.maximumFractionDigits = decimals; f.minimumFractionDigits = decimals
-    return digits(f.format(v.toDouble()), lang)
+    var out = f.format(v.toDouble())
+    // Java writes the ISO code ("BDT 1,200") for currencies it has no English symbol for; use the
+    // local symbol instead ("৳1,200").
+    val local = localSymbol(r.currency)
+    if (local != null && out.contains(r.currency)) {
+        out = out.replace(r.currency, local)
+        // "৳ 1,200" → "৳1,200"; letter symbols keep their space ("Rs 1,200", "kr 100").
+        if (local.none { it in 'A'..'Z' || it in 'a'..'z' }) out = out.replace("$local\u00A0", local).replace("$local ", local)
+    }
+    return digits(out, lang)
 }
 
 /** The currency's symbol, for input labels: "Cost (৳)". */
 @Composable @ReadOnlyComposable
 fun currencySymbol(): String {
     val r = LocalRegion.current
-    return runCatching { java.util.Currency.getInstance(r.currency).getSymbol(java.util.Locale("en", r.country)) }.getOrDefault(r.currency)
+    val java = runCatching { java.util.Currency.getInstance(r.currency).getSymbol(java.util.Locale("en", r.country)) }.getOrDefault(r.currency)
+    return if (java == r.currency) localSymbol(r.currency) ?: java else java
 }
+
+/** Symbols people actually write, for currencies where Java's English locale only knows the ISO code. */
+private fun localSymbol(code: String): String? = LOCAL_SYMBOLS[code]
+
+private val LOCAL_SYMBOLS = mapOf(
+    "BDT" to "৳", "INR" to "₹", "PKR" to "Rs", "LKR" to "Rs", "NPR" to "Rs", "MUR" to "Rs", "NGN" to "₦", "GHS" to "GH₵",
+    "KES" to "KSh", "UGX" to "USh", "TZS" to "TSh", "ZAR" to "R", "EGP" to "E£", "MAD" to "DH", "PHP" to "₱", "VND" to "₫",
+    "THB" to "฿", "KRW" to "₩", "KHR" to "៛", "LAK" to "₭", "MNT" to "₮", "MYR" to "RM", "IDR" to "Rp", "UAH" to "₴",
+    "TRY" to "₺", "ILS" to "₪", "RUB" to "₽", "KZT" to "₸", "GEL" to "₾", "AZN" to "₼", "PLN" to "zł", "CZK" to "Kč",
+    "HUF" to "Ft", "RON" to "lei", "SEK" to "kr", "NOK" to "kr", "DKK" to "kr", "ISK" to "kr", "BRL" to "R$", "ARS" to "$",
+    "CLP" to "$", "COP" to "$", "MXN" to "$", "PEN" to "S/", "NZD" to "NZ$",
+    "SGD" to "S$", "HKD" to "HK$", "TWD" to "NT$", "CNY" to "¥", "JPY" to "¥", "MMK" to "K", "AFN" to "؋", "IRR" to "﷼",
+)
 
 /** "km" or "mi", in the user's language. */
 @Composable @ReadOnlyComposable
